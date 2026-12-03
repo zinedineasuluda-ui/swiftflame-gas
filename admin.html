@@ -29,6 +29,49 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- STATION MANAGER LOGIN GATE -->
+  <div id="adminLoginScreen" class="fixed inset-0 bg-slate-950/95 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-2xl mx-auto shadow-lg shadow-orange-500/20">
+          🔥
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900 pt-2">SwiftFlame Station Manager</h1>
+        <p class="text-xs text-slate-500">Sign in with your approved Station Manager account</p>
+      </div>
+
+      <!-- Google OAuth Button -->
+      <button type="button" onclick="signInAdminWithGoogle()"
+        class="w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 transition shadow-sm">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
+        Continue with Google
+      </button>
+
+      <div class="relative flex items-center justify-center">
+        <div class="border-t border-slate-200 w-full"></div>
+        <span class="bg-white px-3 text-[11px] font-bold uppercase text-slate-400">or login with phone ID</span>
+        <div class="border-t border-slate-200 w-full"></div>
+      </div>
+
+      <!-- Phone / Login ID Fallback -->
+      <form onsubmit="signInAdminWithPhone(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Registered Phone / Login ID</label>
+          <input type="text" id="adminLoginPhone" required placeholder="e.g. 0712345678"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-orange-500" />
+        </div>
+        <button type="submit"
+          class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition">
+          Sign In with Phone ID
+        </button>
+      </form>
+
+      <div class="text-center pt-1">
+        <a href="index.html" class="text-xs font-bold text-orange-600 hover:underline">← Back to Customer Storefront</a>
+      </div>
+    </div>
+  </div>
+
   <!-- TOP NAVIGATION BAR -->
   <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -240,7 +283,7 @@
     let ridersData = [];
 
     // =========================================================================
-    // 2. HELPERS & AUTH CHECK
+    // 2. HELPERS & AUTH CHECK (GOOGLE OAUTH + PHONE FALLBACK)
     // =========================================================================
     function showToast(msg) {
       const el = document.getElementById('toastBanner');
@@ -263,18 +306,102 @@
       return '';
     }
 
-    function checkAdminSession() {
-      try {
-        const raw = localStorage.getItem('swiftflame_current_user');
-        if (raw) currentUser = JSON.parse(raw);
-      } catch (e) {
-        console.warn('Invalid session JSON:', e);
+    async function signInAdminWithGoogle() {
+      if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+        alert('❌ Supabase client not found in db.js.');
+        return;
+      }
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + window.location.pathname
+        }
+      });
+      if (error) {
+        alert('❌ Google Sign-In failed: ' + error.message);
       }
     }
 
-    function logoutAdmin() {
+    async function signInAdminWithPhone(e) {
+      e.preventDefault();
+      const phone = document.getElementById('adminLoginPhone').value.trim();
+      if (!phone) return;
+
+      const { data: profile, error } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('phone', phone)
+        .in('role', ['manager', 'admin'])
+        .eq('is_approved', true)
+        .maybeSingle();
+
+      if (error || !profile) {
+        alert('Access Restricted: Phone ID not found or not an approved Station Manager.');
+        return;
+      }
+
+      localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+      currentUser = profile;
+      await unlockAdminPortal();
+    }
+
+    async function checkAdminSession() {
+      // 1. Check if returning from Google OAuth redirect
+      if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session && session.user && session.user.email) {
+          const { data: profile, error } = await supabaseClient
+            .from('profiles')
+            .select('*')
+            .ilike('email', session.user.email)
+            .in('role', ['manager', 'admin'])
+            .eq('is_approved', true)
+            .maybeSingle();
+
+          if (error || !profile) {
+            await supabaseClient.auth.signOut();
+            localStorage.removeItem('swiftflame_current_user');
+            alert(`Access Restricted: ${session.user.email} is not registered as an approved Station Manager.`);
+            return false;
+          }
+
+          localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+          currentUser = profile;
+          return true;
+        }
+      }
+
+      // 2. Otherwise check existing localStorage session
+      try {
+        const raw = localStorage.getItem('swiftflame_current_user');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && ['manager', 'admin'].includes(parsed.role) && (parsed.is_approved ?? true)) {
+            currentUser = parsed;
+            return true;
+          }
+        }
+      } catch (e) {
+        console.warn('Invalid session JSON:', e);
+      }
+
+      return false;
+    }
+
+    async function unlockAdminPortal() {
+      document.getElementById('adminLoginScreen')?.classList.add('hidden');
+      renderBrandTabs();
+      await loadBranches();
+      await loadRiders();
+      await Promise.all([loadInventory(), loadOrders()]);
+    }
+
+    async function logoutAdmin() {
+      if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
+        await supabaseClient.auth.signOut();
+      }
       localStorage.removeItem('swiftflame_current_user');
-      window.location.href = 'index.html';
+      window.location.reload();
     }
 
     // =========================================================================
@@ -325,6 +452,10 @@
         const validSaved = tenantsList.find(t => String(t.id) === String(savedBranch));
         selectedTenantId = validSaved ? validSaved.id : tenantsList[0].id;
         selectEl.value = selectedTenantId;
+        if (currentUser) {
+          document.getElementById('roleSubtitle').textContent =
+            `Admin • ${currentUser.full_name || currentUser.name || 'All Branches'}`;
+        }
       }
 
       updateActiveBranchBadge();
@@ -940,11 +1071,10 @@
     // 8. BOOTSTRAP PORTAL
     // =========================================================================
     document.addEventListener('DOMContentLoaded', async () => {
-      checkAdminSession();
-      renderBrandTabs();
-      await loadBranches();
-      await loadRiders();
-      await Promise.all([loadInventory(), loadOrders()]);
+      const isAuthenticated = await checkAdminSession();
+      if (isAuthenticated) {
+        await unlockAdminPortal();
+      }
     });
   </script>
 </body>

@@ -8,6 +8,49 @@
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen pb-12">
 
+    <!-- RIDER LOGIN GATE (Shown if no active approved rider session) -->
+    <div id="rider-login-screen" class="fixed inset-0 bg-slate-950/95 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+            <div class="text-center space-y-1">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-2xl mx-auto shadow">
+                    🏍️
+                </div>
+                <h1 class="text-xl font-extrabold text-slate-900 pt-2">SwiftFlame Rider Portal</h1>
+                <p class="text-xs text-slate-500">Sign in with your approved station rider account</p>
+            </div>
+
+            <!-- Google OAuth Button -->
+            <button type="button" onclick="signInRiderWithGoogle()"
+                class="w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 transition shadow-sm">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
+                Continue with Google
+            </button>
+
+            <div class="relative flex items-center justify-center">
+                <div class="border-t border-slate-200 w-full"></div>
+                <span class="bg-white px-3 text-[11px] font-bold uppercase text-slate-400">or login with phone ID</span>
+                <div class="border-t border-slate-200 w-full"></div>
+            </div>
+
+            <!-- Phone / Login ID Fallback -->
+            <form onsubmit="signInRiderWithPhone(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Registered Phone / Login ID</label>
+                    <input type="text" id="rider-login-phone" required placeholder="e.g. 0712345678"
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-orange-500">
+                </div>
+                <button type="submit"
+                    class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition">
+                    Sign In with Phone ID
+                </button>
+            </form>
+
+            <div class="text-center pt-1">
+                <a href="index.html" class="text-xs font-bold text-orange-600 hover:underline">← Back to Customer Storefront</a>
+            </div>
+        </div>
+    </div>
+
     <!-- TOP RIDER HEADER -->
     <header class="bg-slate-900 text-white px-5 py-4 shadow-md sticky top-0 z-40">
         <div class="max-w-3xl mx-auto flex justify-between items-center gap-3">
@@ -60,7 +103,6 @@
                 </button>
             </div>
 
-            <!-- MATCHED CONTAINER ID -->
             <div id="rider-jobs-list" class="space-y-4"></div>
         </section>
 
@@ -112,136 +154,222 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="db.js"></script>
-<script>
-    const activeRider = JSON.parse(localStorage.getItem('swiftflame_current_user'));
-    if (!activeRider || activeRider.role !== 'rider' || !activeRider.is_approved || !activeRider.tenant_id) {
-        localStorage.removeItem('swiftflame_current_user');
-        alert('Access Restricted: Only Station Manager-approved riders can access this portal.');
-        window.location.href = 'index.html';
-    }
+    <script src="db.js"></script>
+    <script>
+        let activeRider = null;
+        let TENANT_ID = null;
+        let BRANCH_INFO = { name: 'Branch Depot', mpesa_type: 'Buy Goods Till', mpesa_account: '8459201', account_name: 'SWIFTFLAME GAS' };
+        let activePaymentOrder = null;
 
-    const TENANT_ID = activeRider.tenant_id;
-    const BRANCH_INFO = activeRider.tenants || { name: 'Branch Depot', mpesa_type: 'Buy Goods Till', mpesa_account: '8459201', account_name: 'SWIFTFLAME GAS' };
-    let activePaymentOrder = null;
-
-    document.getElementById('rider-header-name').innerText = `${activeRider.full_name} ${activeRider.plate_number ? `(${activeRider.plate_number})` : ''}`;
-    document.getElementById('rider-header-branch').innerText = `${BRANCH_INFO.name} • Approved Rider`;
-
-    function riderLogout() {
-        localStorage.removeItem('swiftflame_current_user');
-        window.location.href = 'index.html';
-    }
-
-    async function renderRiderJobs() {
-        const orders = await SwiftFlameDB.getOrders(TENANT_ID);
-        const myJobs = orders.filter(o => !o.rider_id || o.rider_id === activeRider.id);
-
-        const activeJobs = myJobs.filter(o => o.stage < 4);
-        const completedJobs = myJobs.filter(o => o.stage === 4);
-        const collected = myJobs.filter(o => o.payment_status === 'Paid to Branch').reduce((s, o) => s + (o.total_amount || 0), 0);
-
-        document.getElementById('rider-stat-active').innerText = activeJobs.length;
-        document.getElementById('rider-stat-done').innerText = completedJobs.length;
-        document.getElementById('rider-stat-collected').innerText = `KES ${collected.toLocaleString()}`;
-
-        const container = document.getElementById('rider-jobs-list');
-        if (activeJobs.length === 0) {
-            container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-500 font-semibold border border-slate-200">🛵 No active deliveries for ${BRANCH_INFO.name} right now.</div>`;
-            return;
+        // Detect Supabase client exported by db.js
+        function getSupaClient() {
+            return window.supabaseClient || window._supabase || window.sb || (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
         }
 
-        const stageLabels = { 1: '1. Order Received', 2: '2. Cylinder Loaded', 3: '3. Rider En Route' };
-        container.innerHTML = activeJobs.map(o => {
-            const isPaid = o.payment_status === 'Paid to Branch';
-            return `
-                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-                    <div class="flex justify-between items-start gap-2">
-                        <div>
-                            <span class="text-[11px] font-extrabold uppercase tracking-wide text-orange-600">${BRANCH_INFO.name}</span>
-                            <h3 class="text-lg font-extrabold text-slate-900">Order #${o.id}</h3>
-                            <p class="text-sm font-semibold text-slate-700">${o.summary}</p>
-                            <p class="text-xs text-slate-500 mt-1">👤 ${o.customer_name} • 📍 ${o.delivery_address}</p>
-                        </div>
-                        <span class="bg-orange-100 text-orange-800 text-xs font-bold px-3 py-1 rounded-full">${stageLabels[o.stage] || 'Active'}</span>
-                    </div>
+        async function signInRiderWithGoogle() {
+            const client = getSupaClient();
+            if (!client || !client.auth) {
+                return alert('Supabase Auth client not found in db.js. Please check db.js initialization.');
+            }
+            const { error } = await client.auth.signInWithOAuth({
+                provider: 'google',
+                options: {
+                    redirectTo: window.location.origin + window.location.pathname
+                }
+            });
+            if (error) alert('Google Sign-In failed: ' + error.message);
+        }
 
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-3">
-                        <div>
-                            <div class="text-xs font-bold text-slate-800">
-                                💰 KES ${(o.total_amount || 0).toLocaleString()} •
-                                <span class="${isPaid ? 'text-green-600' : 'text-amber-600'}">
-                                    ${isPaid ? `✅ Paid (${o.mpesa_receipt})` : '⏳ Unpaid (Branch Till)'}
-                                </span>
+        async function signInRiderWithPhone(e) {
+            e.preventDefault();
+            const phone = document.getElementById('rider-login-phone').value.trim();
+            const client = getSupaClient();
+            if (!client) return alert('Database client unavailable.');
+
+            const { data: profile, error } = await client
+                .from('profiles')
+                .select('*, tenants(*)')
+                .eq('phone', phone)
+                .eq('role', 'rider')
+                .eq('is_approved', true)
+                .maybeSingle();
+
+            if (error || !profile || !profile.tenant_id) {
+                return alert('Access Restricted: Phone ID not found or not approved by a Station Manager.');
+            }
+
+            localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+            unlockRiderPortal(profile);
+        }
+
+        async function initRiderAuth() {
+            const client = getSupaClient();
+
+            // 1. Check if returning from Google OAuth redirect
+            if (client && client.auth) {
+                const { data: { session } } = await client.auth.getSession();
+                if (session && session.user && session.user.email) {
+                    const { data: profile, error } = await client
+                        .from('profiles')
+                        .select('*, tenants(*)')
+                        .ilike('email', session.user.email)
+                        .eq('role', 'rider')
+                        .eq('is_approved', true)
+                        .maybeSingle();
+
+                    if (error || !profile || !profile.tenant_id) {
+                        await client.auth.signOut();
+                        localStorage.removeItem('swiftflame_current_user');
+                        alert(`Access Restricted: ${session.user.email} is not registered as an approved rider.`);
+                        return;
+                    }
+
+                    localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+                    unlockRiderPortal(profile);
+                    return;
+                }
+            }
+
+            // 2. Otherwise check existing localStorage session
+            const savedUser = JSON.parse(localStorage.getItem('swiftflame_current_user'));
+            if (savedUser && savedUser.role === 'rider' && savedUser.is_approved && savedUser.tenant_id) {
+                unlockRiderPortal(savedUser);
+            } else {
+                localStorage.removeItem('swiftflame_current_user');
+            }
+        }
+
+        function unlockRiderPortal(profile) {
+            activeRider = profile;
+            TENANT_ID = activeRider.tenant_id;
+            BRANCH_INFO = activeRider.tenants || BRANCH_INFO;
+
+            document.getElementById('rider-login-screen').classList.add('hidden');
+            document.getElementById('rider-header-name').innerText = `${activeRider.full_name} ${activeRider.plate_number ? `(${activeRider.plate_number})` : ''}`;
+            document.getElementById('rider-header-branch').innerText = `${BRANCH_INFO.name} • Approved Rider`;
+
+            renderRiderJobs();
+            SwiftFlameDB.subscribeToBranchOrders(TENANT_ID, () => renderRiderJobs());
+        }
+
+        async function riderLogout() {
+            const client = getSupaClient();
+            if (client && client.auth) {
+                await client.auth.signOut();
+            }
+            localStorage.removeItem('swiftflame_current_user');
+            window.location.reload();
+        }
+
+        async function renderRiderJobs() {
+            if (!TENANT_ID) return;
+            const orders = await SwiftFlameDB.getOrders(TENANT_ID);
+            const myJobs = orders.filter(o => !o.rider_id || o.rider_id === activeRider.id);
+
+            const activeJobs = myJobs.filter(o => o.stage < 4);
+            const completedJobs = myJobs.filter(o => o.stage === 4);
+            const collected = myJobs.filter(o => o.payment_status === 'Paid to Branch').reduce((s, o) => s + (o.total_amount || 0), 0);
+
+            document.getElementById('rider-stat-active').innerText = activeJobs.length;
+            document.getElementById('rider-stat-done').innerText = completedJobs.length;
+            document.getElementById('rider-stat-collected').innerText = `KES ${collected.toLocaleString()}`;
+
+            const container = document.getElementById('rider-jobs-list');
+            if (activeJobs.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-500 font-semibold border border-slate-200">🛵 No active deliveries for ${BRANCH_INFO.name} right now.</div>`;
+                return;
+            }
+
+            const stageLabels = { 1: '1. Order Received', 2: '2. Cylinder Loaded', 3: '3. Rider En Route' };
+            container.innerHTML = activeJobs.map(o => {
+                const isPaid = o.payment_status === 'Paid to Branch';
+                return `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="text-[11px] font-extrabold uppercase tracking-wide text-orange-600">${BRANCH_INFO.name}</span>
+                                <h3 class="text-lg font-extrabold text-slate-900">Order #${o.id}</h3>
+                                <p class="text-sm font-semibold text-slate-700">${o.summary}</p>
+                                <p class="text-xs text-slate-500 mt-1">👤 ${o.customer_name} • 📍 ${o.delivery_address}</p>
                             </div>
-                            <div class="text-[11px] text-slate-500">Account: ${BRANCH_INFO.account_name} (${BRANCH_INFO.mpesa_account})</div>
+                            <span class="bg-orange-100 text-orange-800 text-xs font-bold px-3 py-1 rounded-full">${stageLabels[o.stage] || 'Active'}</span>
                         </div>
-                        ${!isPaid
-                            ? `<button onclick='openMpesaPrompt(${JSON.stringify(o)})' class="bg-green-600 hover:bg-green-500 text-white text-xs font-bold px-3 py-2 rounded-lg shrink-0">📲 Prompt Payment</button>`
-                            : `<span class="text-xs font-extrabold text-green-700 bg-green-100 px-2.5 py-1 rounded-lg">Verified</span>`}
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-3">
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">
+                                    💰 KES ${(o.total_amount || 0).toLocaleString()} •
+                                    <span class="${isPaid ? 'text-green-600' : 'text-amber-600'}">
+                                        ${isPaid ? `✅ Paid (${o.mpesa_receipt})` : '⏳ Unpaid (Branch Till)'}
+                                    </span>
+                                </div>
+                                <div class="text-[11px] text-slate-500">Account: ${BRANCH_INFO.account_name} (${BRANCH_INFO.mpesa_account})</div>
+                            </div>
+                            ${!isPaid
+                                ? `<button onclick='openMpesaPrompt(${JSON.stringify(o)})' class="bg-green-600 hover:bg-green-500 text-white text-xs font-bold px-3 py-2 rounded-lg shrink-0">📲 Prompt Payment</button>`
+                                : `<span class="text-xs font-extrabold text-green-700 bg-green-100 px-2.5 py-1 rounded-lg">Verified</span>`}
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 pt-1">
+                            <a href="${o.map_link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.delivery_address + ', Nairobi')}`}" target="_blank"
+                               class="bg-slate-900 text-white text-xs font-bold py-3 rounded-xl text-center">🗺️ Map</a>
+                            <button onclick="setEnRoute('${o.id}')" class="bg-amber-500 text-slate-950 text-xs font-bold py-3 rounded-xl">🏍️ En Route</button>
+                            <button onclick="markDelivered('${o.id}', ${isPaid})" class="${isPaid ? 'bg-orange-600 text-white' : 'bg-slate-200 text-slate-500'} text-xs font-bold py-3 rounded-xl">✅ Delivered</button>
+                        </div>
                     </div>
+                `;
+            }).join('');
+        }
 
-                    <div class="grid grid-cols-3 gap-2 pt-1">
-                        <a href="${o.map_link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.delivery_address + ', Nairobi')}`}" target="_blank"
-                           class="bg-slate-900 text-white text-xs font-bold py-3 rounded-xl text-center">🗺️ Map</a>
-                        <button onclick="setEnRoute('${o.id}')" class="bg-amber-500 text-slate-950 text-xs font-bold py-3 rounded-xl">🏍️ En Route</button>
-                        <button onclick="markDelivered('${o.id}', ${isPaid})" class="${isPaid ? 'bg-orange-600 text-white' : 'bg-slate-200 text-slate-500'} text-xs font-bold py-3 rounded-xl">✅ Delivered</button>
-                    </div>
-                </div>
-            `;
-        }).join('');
-    }
+        function openMpesaPrompt(order) {
+            activePaymentOrder = order;
+            document.getElementById('mpesa-modal-title').innerText = `Collect Payment • #${order.id}`;
+            document.getElementById('mpesa-branch-account').innerText = `${BRANCH_INFO.account_name} (${BRANCH_INFO.mpesa_type}: ${BRANCH_INFO.mpesa_account})`;
+            document.getElementById('mpesa-order-amount').innerText = `Amount Due: KES ${(order.total_amount || 0).toLocaleString()}`;
+            document.getElementById('mpesa-customer-phone').value = order.customer_phone || '';
+            document.getElementById('mpesa-receipt-input').value = '';
+            document.getElementById('stk-sent-box').classList.add('hidden');
+            document.getElementById('stk-confirm-till').innerText = `${BRANCH_INFO.mpesa_type} ${BRANCH_INFO.mpesa_account}`;
+            const modal = document.getElementById('mpesa-prompt-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
 
-    function openMpesaPrompt(order) {
-        activePaymentOrder = order;
-        document.getElementById('mpesa-modal-title').innerText = `Collect Payment • #${order.id}`;
-        document.getElementById('mpesa-branch-account').innerText = `${BRANCH_INFO.account_name} (${BRANCH_INFO.mpesa_type}: ${BRANCH_INFO.mpesa_account})`;
-        document.getElementById('mpesa-order-amount').innerText = `Amount Due: KES ${(order.total_amount || 0).toLocaleString()}`;
-        document.getElementById('mpesa-customer-phone').value = order.customer_phone || '';
-        document.getElementById('mpesa-receipt-input').value = '';
-        document.getElementById('stk-sent-box').classList.add('hidden');
-        document.getElementById('stk-confirm-till').innerText = `${BRANCH_INFO.mpesa_type} ${BRANCH_INFO.mpesa_account}`;
-        const modal = document.getElementById('mpesa-prompt-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-    }
+        function closeMpesaModal() {
+            const modal = document.getElementById('mpesa-prompt-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
 
-    function closeMpesaModal() {
-        const modal = document.getElementById('mpesa-prompt-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }
+        async function sendBranchStkPrompt() {
+            const phone = document.getElementById('mpesa-customer-phone').value.trim();
+            if (!phone || phone.length < 10) return alert('Enter a valid 10-digit customer M-Pesa phone number.');
+            await SwiftFlameDB.updateOrder(activePaymentOrder.id, { customer_phone: phone, payment_status: 'STK Prompt Sent' });
+            document.getElementById('stk-sent-box').classList.remove('hidden');
+            renderRiderJobs();
+        }
 
-    async function sendBranchStkPrompt() {
-        const phone = document.getElementById('mpesa-customer-phone').value.trim();
-        if (!phone || phone.length < 10) return alert('Enter a valid 10-digit customer M-Pesa phone number.');
-        await SwiftFlameDB.updateOrder(activePaymentOrder.id, { customer_phone: phone, payment_status: 'STK Prompt Sent' });
-        document.getElementById('stk-sent-box').classList.remove('hidden');
-        renderRiderJobs();
-    }
+        async function confirmBranchPayment() {
+            const code = document.getElementById('mpesa-receipt-input').value.trim().toUpperCase();
+            if (!code || code.length < 6) return alert('Enter the M-Pesa confirmation code.');
+            await SwiftFlameDB.updateOrder(activePaymentOrder.id, { payment_status: 'Paid to Branch', mpesa_receipt: code });
+            closeMpesaModal();
+            renderRiderJobs();
+        }
 
-    async function confirmBranchPayment() {
-        const code = document.getElementById('mpesa-receipt-input').value.trim().toUpperCase();
-        if (!code || code.length < 6) return alert('Enter the M-Pesa confirmation code.');
-        await SwiftFlameDB.updateOrder(activePaymentOrder.id, { payment_status: 'Paid to Branch', mpesa_receipt: code });
-        closeMpesaModal();
-        renderRiderJobs();
-    }
+        async function setEnRoute(orderId) {
+            await SwiftFlameDB.updateOrder(orderId, { stage: 3, rider_id: activeRider.id });
+            renderRiderJobs();
+        }
 
-    async function setEnRoute(orderId) {
-        await SwiftFlameDB.updateOrder(orderId, { stage: 3, rider_id: activeRider.id });
-        renderRiderJobs();
-    }
+        async function markDelivered(orderId, isPaid) {
+            if (!isPaid) return alert('⚠️ Collect and verify Branch M-Pesa Till payment before marking delivered.');
+            await SwiftFlameDB.updateOrder(orderId, { stage: 4 });
+            renderRiderJobs();
+            alert(`✅ Order #${orderId} completed and synced to ${BRANCH_INFO.name}!`);
+        }
 
-    async function markDelivered(orderId, isPaid) {
-        if (!isPaid) return alert('⚠️ Collect and verify Branch M-Pesa Till payment before marking delivered.');
-        await SwiftFlameDB.updateOrder(orderId, { stage: 4 });
-        renderRiderJobs();
-        alert(`✅ Order #${orderId} completed and synced to ${BRANCH_INFO.name}!`);
-    }
-
-    renderRiderJobs();
-    SwiftFlameDB.subscribeToBranchOrders(TENANT_ID, () => renderRiderJobs());
-</script>
+        window.addEventListener('DOMContentLoaded', initRiderAuth);
+    </script>
 </body>
 </html>
