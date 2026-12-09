@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SwiftFlame Dispatch — Station Manager </title>
+  <title>SwiftFlame Dispatch — Station Manager & Rider Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -12,18 +12,60 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
+      transition: background-color 0.2s, color 0.2s;
     }
     .brand-tab.active {
       background-color: #0f172a;
       color: #ffffff;
       border-color: #0f172a;
     }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* DARK THEME OVERRIDES */
+    html.dark body {
+      background-color: #020617;
+      color: #f1f5f9;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    html.dark section,
+    html.dark #settingsModalCard,
+    html.dark #adminLoginCard {
+      background-color: #0f172a !important;
+      border-color: #1e293b !important;
+      color: #f1f5f9 !important;
+    }
+    html.dark .bg-white {
+      background-color: #0f172a !important;
+    }
+    html.dark .bg-slate-50,
+    html.dark .bg-slate-50\/50,
+    html.dark .bg-slate-100 {
+      background-color: #1e293b !important;
+    }
+    html.dark .border-slate-200,
+    html.dark .border-slate-200\/80,
+    html.dark .border-slate-300 {
+      border-color: #334155 !important;
+    }
+    html.dark .text-slate-900,
+    html.dark .text-slate-800 {
+      color: #f8fafc !important;
+    }
+    html.dark .text-slate-700,
+    html.dark .text-slate-600,
+    html.dark .text-slate-500 {
+      color: #94a3b8 !important;
+    }
+    html.dark input,
+    html.dark select {
+      background-color: #020617 !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    html.dark .brand-tab.active {
+      background-color: #f97316 !important;
+      color: #020617 !important;
+      border-color: #f97316 !important;
     }
   </style>
 </head>
@@ -31,7 +73,7 @@
 
   <!-- STATION MANAGER LOGIN GATE -->
   <div id="adminLoginScreen" class="fixed inset-0 bg-slate-950/95 flex items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+    <div id="adminLoginCard" class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5 border border-slate-200">
       <div class="text-center space-y-1">
         <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-2xl mx-auto shadow-lg shadow-orange-500/20">
           🔥
@@ -49,26 +91,89 @@
 
       <div class="relative flex items-center justify-center">
         <div class="border-t border-slate-200 w-full"></div>
-        <span class="bg-white px-3 text-[11px] font-bold uppercase text-slate-400">or login with phone ID</span>
+        <span class="bg-white dark:bg-slate-900 px-3 text-[11px] font-bold uppercase text-slate-400">or login with phone &amp; pin</span>
         <div class="border-t border-slate-200 w-full"></div>
       </div>
 
-      <!-- Phone / Login ID Fallback -->
+      <!-- Phone & PIN Fallback -->
       <form onsubmit="signInAdminWithPhone(event)" class="space-y-3">
         <div>
           <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Registered Phone / Login ID</label>
           <input type="text" id="adminLoginPhone" required placeholder="e.g. 0712345678"
             class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-orange-500" />
         </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Security PIN / Password</label>
+          <input type="password" id="adminLoginPin" required placeholder="Default: 1234"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-orange-500" />
+        </div>
         <button type="submit"
           class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition">
-          Sign In with Phone ID
+          Sign In with Phone &amp; PIN
         </button>
       </form>
 
       <div class="text-center pt-1">
         <a href="index.html" class="text-xs font-bold text-orange-600 hover:underline">← Back to Customer Storefront</a>
       </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL (PIN / PASSWORD & THEME) -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-950/80 hidden items-center justify-center z-50 p-4">
+    <div id="settingsModalCard" class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">⚙️</span>
+          <h2 class="text-base font-extrabold text-slate-900">Account &amp; Display Settings</h2>
+        </div>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <div class="space-y-2">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500">Portal Appearance Theme</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="themeBtnLight" onclick="setAdminTheme('light')"
+            class="py-2.5 px-3 rounded-xl border border-slate-300 text-xs font-extrabold flex items-center justify-center gap-2 transition">
+            ☀️ Light Mode
+          </button>
+          <button type="button" id="themeBtnDark" onclick="setAdminTheme('dark')"
+            class="py-2.5 px-3 rounded-xl border border-slate-300 text-xs font-extrabold flex items-center justify-center gap-2 transition">
+            🌙 Dark Mode
+          </button>
+        </div>
+      </div>
+
+      <!-- Change Password / PIN Form -->
+      <form onsubmit="saveAdminSecuritySettings(event)" class="space-y-3 border-t border-slate-200 pt-4">
+        <div class="text-[11px] font-extrabold uppercase text-slate-500">Change Login PIN / Password</div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Current PIN / Password</label>
+          <input type="password" id="currentAdminPinInput" required placeholder="Enter current PIN (e.g. 1234)"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">New PIN / Password (min 4 chars)</label>
+          <input type="password" id="newAdminPinInput" minlength="4" required placeholder="Enter new PIN or password"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Confirm New PIN / Password</label>
+          <input type="password" id="confirmAdminPinInput" minlength="4" required placeholder="Re-enter new PIN or password"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold focus:outline-none focus:border-orange-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSettingsModal()"
+            class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100">
+            Cancel
+          </button>
+          <button type="submit" id="saveAdminSettingsBtn"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 transition">
+            Save New PIN
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -90,19 +195,25 @@
         </div>
       </div>
 
-      <!-- Right: Branch Selector, Customer Link & Logout -->
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <!-- Right: Branch Selector, Settings, Customer Link & Logout -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
           <span class="text-xs text-rose-400">📍</span>
           <span class="hidden md:inline text-xs text-slate-400 font-semibold">Station:</span>
           <select id="branchSelect" onchange="handleBranchChange(this.value)"
-            class="bg-transparent text-xs sm:text-sm font-bold text-white focus:outline-none cursor-pointer max-w-[160px] sm:max-w-[220px]">
+            class="bg-transparent text-xs sm:text-sm font-bold text-white focus:outline-none cursor-pointer max-w-[140px] sm:max-w-[200px]">
             <option value="" class="text-slate-900">Loading branches...</option>
           </select>
         </div>
 
+        <button onclick="openSettingsModal()" title="Settings"
+          class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-700 px-3 py-2 rounded-xl transition">
+          <span>⚙️</span>
+          <span class="hidden sm:inline">Settings</span>
+        </button>
+
         <a href="index.html"
-          class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-amber-400 hover:text-amber-300 bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl transition">
+          class="hidden lg:inline-flex items-center gap-1 text-xs font-semibold text-amber-400 hover:text-amber-300 bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl transition">
           ↗ Customer Site
         </a>
 
@@ -178,14 +289,10 @@
       </div>
 
       <!-- BRAND FILTER TABS -->
-      <div id="brandTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        <!-- Populated via JS -->
-      </div>
+      <div id="brandTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
 
       <!-- INVENTORY CARDS GRID -->
-      <div id="inventoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Populated via JS -->
-      </div>
+      <div id="inventoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
     </section>
 
     <!-- LIVE DISPATCH ORDERS QUEUE -->
@@ -257,21 +364,12 @@
 
   </main>
 
-  <!-- Shared Supabase client (`supabaseClient`) provided by db.js -->
   <script src="db.js"></script>
   <script>
     // =========================================================================
     // 1. CATALOG CONSTANTS & STATE
     // =========================================================================
-    const GAS_BRANDS = [
-      'TotalEnergies',
-      'K-Gas',
-      'Progas',
-      'Rubis Gas',
-      'MenGas',
-      'Hass Gas'
-    ];
-
+    const GAS_BRANDS = ['TotalEnergies', 'K-Gas', 'Progas', 'Rubis Gas', 'MenGas', 'Hass Gas'];
     const CYLINDER_SIZES = [
       { size: '6kg',    refill: 1350,  newCyl: 4200 },
       { size: '13kg',   refill: 2850,  newCyl: 6800 },
@@ -288,7 +386,96 @@
     let ridersData = [];
 
     // =========================================================================
-    // 2. HELPERS & AUTH CHECK (GOOGLE OAUTH + PHONE FALLBACK)
+    // 2. THEME & SETTINGS MODAL CONTROLS
+    // =========================================================================
+    function applySavedAdminTheme() {
+      const savedTheme = localStorage.getItem('swiftflame_admin_theme') || 'light';
+      setAdminTheme(savedTheme, false);
+    }
+
+    function setAdminTheme(mode, notify = true) {
+      const isDark = mode === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      localStorage.setItem('swiftflame_admin_theme', mode);
+
+      const lightBtn = document.getElementById('themeBtnLight');
+      const darkBtn = document.getElementById('themeBtnDark');
+      if (lightBtn && darkBtn) {
+        lightBtn.className = `py-2.5 px-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition ${
+          !isDark ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-700 text-slate-300'
+        }`;
+        darkBtn.className = `py-2.5 px-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition ${
+          isDark ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-300 text-slate-700'
+        }`;
+      }
+      if (notify) showToast(`🎨 Switched to ${isDark ? 'Dark' : 'Light'} Mode`);
+    }
+
+    function openSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (!modal) return;
+      document.getElementById('currentAdminPinInput').value = '';
+      document.getElementById('newAdminPinInput').value = '';
+      document.getElementById('confirmAdminPinInput').value = '';
+      setAdminTheme(localStorage.getItem('swiftflame_admin_theme') || 'light', false);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveAdminSecuritySettings(e) {
+      e.preventDefault();
+      if (!currentUser || !currentUser.id) {
+        alert('Session expired. Please sign in again.');
+        return;
+      }
+
+      const currentPin = document.getElementById('currentAdminPinInput').value.trim();
+      const newPin = document.getElementById('newAdminPinInput').value.trim();
+      const confirmPin = document.getElementById('confirmAdminPinInput').value.trim();
+
+      const storedPin = String(currentUser.pin || currentUser.password || '1234');
+      if (currentPin !== storedPin) {
+        alert('❌ Current PIN / Password is incorrect.');
+        return;
+      }
+      if (newPin !== confirmPin) {
+        alert('❌ New PIN and Confirm PIN do not match.');
+        return;
+      }
+
+      const btn = document.getElementById('saveAdminSettingsBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        const { error } = await supabaseClient
+          .from('profiles')
+          .update({ pin: newPin })
+          .eq('id', currentUser.id);
+
+        if (error) throw error;
+
+        currentUser.pin = newPin;
+        localStorage.setItem('swiftflame_current_user', JSON.stringify(currentUser));
+        closeSettingsModal();
+        showToast('✅ Security PIN / Password updated!');
+      } catch (err) {
+        alert('❌ Failed to update PIN: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save New PIN';
+      }
+    }
+
+    // =========================================================================
+    // 3. HELPERS & AUTH CHECK (GOOGLE OAUTH + PHONE & PIN FALLBACK)
     // =========================================================================
     function showToast(msg) {
       const el = document.getElementById('toastBanner');
@@ -304,9 +491,7 @@
     }
 
     function normalizeSize(row) {
-      if (row.size_kg !== null && row.size_kg !== undefined) {
-        return `${Number(row.size_kg)}kg`.toLowerCase();
-      }
+      if (row.size_kg !== null && row.size_kg !== undefined) return `${Number(row.size_kg)}kg`.toLowerCase();
       if (row.cylinder_size) return String(row.cylinder_size).toLowerCase();
       return '';
     }
@@ -318,18 +503,15 @@
       }
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: 'google',
-        options: {
-          redirectTo: window.location.origin + window.location.pathname
-        }
+        options: { redirectTo: window.location.origin + window.location.pathname }
       });
-      if (error) {
-        alert('❌ Google Sign-In failed: ' + error.message);
-      }
+      if (error) alert('❌ Google Sign-In failed: ' + error.message);
     }
 
     async function signInAdminWithPhone(e) {
       e.preventDefault();
       const phone = document.getElementById('adminLoginPhone').value.trim();
+      const enteredPin = document.getElementById('adminLoginPin').value.trim();
       if (!phone) return;
 
       const { data: profile, error } = await supabaseClient
@@ -345,13 +527,18 @@
         return;
       }
 
+      const validPin = String(profile.pin || profile.password || '1234');
+      if (enteredPin !== validPin) {
+        alert('❌ Incorrect Security PIN / Password.');
+        return;
+      }
+
       localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
       currentUser = profile;
       await unlockAdminPortal();
     }
 
     async function checkAdminSession() {
-      // 1. Check if returning from Google OAuth redirect
       if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
         const { data: { session } } = await supabaseClient.auth.getSession();
         if (session && session.user && session.user.email) {
@@ -376,7 +563,6 @@
         }
       }
 
-      // 2. Otherwise check existing localStorage session
       try {
         const raw = localStorage.getItem('swiftflame_current_user');
         if (raw) {
@@ -410,14 +596,9 @@
     }
 
     // =========================================================================
-    // 3. LOAD BRANCHES (TENANTS) & ENFORCE STATION MANAGER LOCK
+    // 4. LOAD BRANCHES (TENANTS) & ENFORCE STATION MANAGER LOCK
     // =========================================================================
     async function loadBranches() {
-      if (typeof supabaseClient === 'undefined' || !supabaseClient) {
-        alert('❌ Supabase client not found. Verify db.js is in the same folder.');
-        return;
-      }
-
       const { data, error } = await supabaseClient
         .from('tenants')
         .select('*')
@@ -469,9 +650,7 @@
     function updateActiveBranchBadge() {
       const branch = tenantsList.find(t => String(t.id) === String(selectedTenantId));
       const badge = document.getElementById('activeBranchBadge');
-      if (badge) {
-        badge.textContent = branch ? branch.name : 'Unknown Station';
-      }
+      if (badge) badge.textContent = branch ? branch.name : 'Unknown Station';
     }
 
     async function handleBranchChange(newTenantId) {
@@ -488,7 +667,7 @@
     }
 
     // =========================================================================
-    // 4. BRAND TABS & INVENTORY + PRICE GRID RENDERING
+    // 5. BRAND TABS & INVENTORY + PRICE GRID RENDERING
     // =========================================================================
     function renderBrandTabs() {
       const container = document.getElementById('brandTabs');
@@ -513,7 +692,6 @@
 
     async function loadInventory() {
       if (!selectedTenantId) return;
-
       const { data, error } = await supabaseClient
         .from('inventory')
         .select('*')
@@ -523,7 +701,6 @@
         alert('❌ Failed to load inventory: ' + error.message);
         return;
       }
-
       inventoryData = data || [];
       renderInventoryGrid();
     }
@@ -558,20 +735,15 @@
                 </span>
               </div>
 
-              <!-- BRANCH-SPECIFIC EDITABLE PRICES -->
               <div class="grid grid-cols-2 gap-2 mt-3 p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl">
                 <div>
-                  <label class="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wide mb-1">
-                    Refill (KES)
-                  </label>
+                  <label class="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wide mb-1">Refill (KES)</label>
                   <input type="number" min="0" step="50" value="${currentRefill}"
                     onchange="updateBranchPrice('${selectedBrand}', '${sizeMeta.size}', 'refill', this.value)"
                     class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-extrabold text-slate-900 focus:outline-none focus:border-orange-500" />
                 </div>
                 <div>
-                  <label class="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wide mb-1">
-                    New Cyl (KES)
-                  </label>
+                  <label class="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wide mb-1">New Cyl (KES)</label>
                   <input type="number" min="0" step="50" value="${currentNewCyl}"
                     onchange="updateBranchPrice('${selectedBrand}', '${sizeMeta.size}', 'newCyl', this.value)"
                     class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-extrabold text-slate-900 focus:outline-none focus:border-orange-500" />
@@ -579,20 +751,15 @@
               </div>
             </div>
 
-            <!-- FULL & EMPTY STOCK COUNTERS -->
             <div class="grid grid-cols-2 gap-2.5 mt-3">
               <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 text-center">
                 <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Full</div>
                 <div class="text-xl font-extrabold text-slate-900 my-1">${fullCount}</div>
                 <div class="flex items-center justify-center gap-2">
                   <button onclick="adjustStockInstant('${selectedBrand}', '${sizeMeta.size}', -1, 0)"
-                    class="w-7 h-7 rounded-lg bg-white border border-emerald-300 font-extrabold text-slate-700 hover:bg-emerald-100 transition">
-                    -
-                  </button>
+                    class="w-7 h-7 rounded-lg bg-white border border-emerald-300 font-extrabold text-slate-700 hover:bg-emerald-100 transition">-</button>
                   <button onclick="adjustStockInstant('${selectedBrand}', '${sizeMeta.size}', 1, 0)"
-                    class="w-7 h-7 rounded-lg bg-white border border-emerald-300 font-extrabold text-slate-700 hover:bg-emerald-100 transition">
-                    +
-                  </button>
+                    class="w-7 h-7 rounded-lg bg-white border border-emerald-300 font-extrabold text-slate-700 hover:bg-emerald-100 transition">+</button>
                 </div>
               </div>
 
@@ -601,13 +768,9 @@
                 <div class="text-xl font-extrabold text-slate-900 my-1">${emptyCount}</div>
                 <div class="flex items-center justify-center gap-2">
                   <button onclick="adjustStockInstant('${selectedBrand}', '${sizeMeta.size}', 0, -1)"
-                    class="w-7 h-7 rounded-lg bg-white border border-amber-300 font-extrabold text-slate-700 hover:bg-amber-100 transition">
-                    -
-                  </button>
+                    class="w-7 h-7 rounded-lg bg-white border border-amber-300 font-extrabold text-slate-700 hover:bg-amber-100 transition">-</button>
                   <button onclick="adjustStockInstant('${selectedBrand}', '${sizeMeta.size}', 0, 1)"
-                    class="w-7 h-7 rounded-lg bg-white border border-amber-300 font-extrabold text-slate-700 hover:bg-amber-100 transition">
-                    +
-                  </button>
+                    class="w-7 h-7 rounded-lg bg-white border border-amber-300 font-extrabold text-slate-700 hover:bg-amber-100 transition">+</button>
                 </div>
               </div>
             </div>
@@ -616,13 +779,9 @@
       }).join('');
     }
 
-    // =========================================================================
-    // 5. INSTANT STOCK ADJUSTMENTS, BRANCH PRICE UPDATES & BULK RESTOCK
-    // =========================================================================
     async function adjustStockInstant(brand, size, deltaFull, deltaEmpty) {
       if (!selectedTenantId) return;
       const sizeMeta = CYLINDER_SIZES.find(s => s.size === size) || CYLINDER_SIZES[1];
-
       const existing = inventoryData.find(row =>
         String(row.tenant_id) === String(selectedTenantId) &&
         (row.brand || '').toLowerCase() === brand.toLowerCase() &&
@@ -632,7 +791,6 @@
       if (existing) {
         const nextFull = Math.max(0, Number(existing.full_count ?? 0) + deltaFull);
         const nextEmpty = Math.max(0, Number(existing.empty_count ?? 0) + deltaEmpty);
-
         existing.full_count = nextFull;
         existing.empty_count = nextEmpty;
         renderInventoryGrid();
@@ -658,18 +816,11 @@
           full_count: Math.max(0, deltaFull),
           empty_count: Math.max(0, deltaEmpty)
         };
-
-        const { data, error } = await supabaseClient
-          .from('inventory')
-          .insert([newRow])
-          .select()
-          .single();
-
+        const { data, error } = await supabaseClient.from('inventory').insert([newRow]).select().single();
         if (error) {
           alert(`❌ Failed to initialize ${brand} ${size}: ${error.message}`);
           return;
         }
-
         inventoryData.push(data);
         renderInventoryGrid();
         showToast(`✅ Initialized ${brand} ${size}`);
@@ -680,7 +831,6 @@
       if (!selectedTenantId) return;
       const numericPrice = Math.max(0, Number(rawValue) || 0);
       const sizeMeta = CYLINDER_SIZES.find(s => s.size === size) || CYLINDER_SIZES[1];
-
       const existing = inventoryData.find(row =>
         String(row.tenant_id) === String(selectedTenantId) &&
         (row.brand || '').toLowerCase() === brand.toLowerCase() &&
@@ -691,17 +841,11 @@
         const updates = priceType === 'refill'
           ? { refill_price: numericPrice }
           : { new_cylinder_price: numericPrice, new_price: numericPrice };
-
-        const { error } = await supabaseClient
-          .from('inventory')
-          .update(updates)
-          .eq('id', existing.id);
-
+        const { error } = await supabaseClient.from('inventory').update(updates).eq('id', existing.id);
         if (error) {
           alert(`❌ Failed to update ${brand} ${size} price: ${error.message}`);
           return;
         }
-
         Object.assign(existing, updates);
       } else {
         const newRow = {
@@ -715,28 +859,18 @@
           full_count: 0,
           empty_count: 0
         };
-
-        const { data, error } = await supabaseClient
-          .from('inventory')
-          .insert([newRow])
-          .select()
-          .single();
-
+        const { data, error } = await supabaseClient.from('inventory').insert([newRow]).select().single();
         if (error) {
           alert(`❌ Failed to save ${brand} ${size} price: ${error.message}`);
           return;
         }
-
         inventoryData.push(data);
       }
-
-      const label = priceType === 'refill' ? 'Refill' : 'New Cylinder';
-      showToast(`✅ ${brand} ${size} ${label} set to KES ${numericPrice.toLocaleString()}`);
+      showToast(`✅ ${brand} ${size} ${priceType === 'refill' ? 'Refill' : 'New Cylinder'} set to KES ${numericPrice.toLocaleString()}`);
     }
 
     async function restockAllInventory() {
       if (!selectedTenantId) return;
-
       const missingRows = [];
       const existingIds = [];
 
@@ -747,7 +881,6 @@
             (row.brand || '').toLowerCase() === brand.toLowerCase() &&
             normalizeSize(row) === s.size.toLowerCase()
           );
-
           if (match) {
             existingIds.push(match.id);
           } else {
@@ -767,38 +900,22 @@
       });
 
       if (existingIds.length > 0) {
-        const { error: updateErr } = await supabaseClient
-          .from('inventory')
-          .update({ full_count: 25 })
-          .in('id', existingIds);
-
-        if (updateErr) {
-          alert('❌ Failed to restock existing items: ' + updateErr.message);
-          return;
-        }
+        const { error } = await supabaseClient.from('inventory').update({ full_count: 25 }).in('id', existingIds);
+        if (error) { alert('❌ Failed to restock: ' + error.message); return; }
       }
-
       if (missingRows.length > 0) {
-        const { error: insertErr } = await supabaseClient
-          .from('inventory')
-          .insert(missingRows);
-
-        if (insertErr) {
-          alert('❌ Failed to initialize missing stock: ' + insertErr.message);
-          return;
-        }
+        const { error } = await supabaseClient.from('inventory').insert(missingRows);
+        if (error) { alert('❌ Failed to initialize stock: ' + error.message); return; }
       }
-
       await loadInventory();
       showToast('✅ All brands restocked to 25 Full cylinders!');
     }
 
     // =========================================================================
-    // 6. LIVE STATION ORDERS, RIDER ASSIGNMENT & PIPELINE STAGES
+    // 6. ORDERS & RIDERS
     // =========================================================================
     async function loadOrders() {
       if (!selectedTenantId) return;
-
       const { data, error } = await supabaseClient
         .from('orders')
         .select('*')
@@ -806,45 +923,33 @@
         .order('created_at', { ascending: false })
         .limit(30);
 
-      if (error) {
-        console.error('Orders fetch error:', error);
-        return;
-      }
-
+      if (error) { console.error('Orders fetch error:', error); return; }
       ordersData = data || [];
       updatePipelineKpis();
       renderOrdersList();
     }
 
     function updatePipelineKpis() {
-      const preparing = ordersData.filter(o =>
+      document.getElementById('kpiPreparing').textContent = ordersData.filter(o =>
         ['pending', 'confirmed', 'preparing', 'stage_1', 'stage_2'].includes((o.status || '').toLowerCase())
       ).length;
-
-      const outForDelivery = ordersData.filter(o =>
+      document.getElementById('kpiOutForDelivery').textContent = ordersData.filter(o =>
         ['out_for_delivery', 'in_transit', 'dispatched', 'stage_3'].includes((o.status || '').toLowerCase())
       ).length;
-
-      const delivered = ordersData.filter(o =>
+      document.getElementById('kpiDelivered').textContent = ordersData.filter(o =>
         ['delivered', 'completed', 'stage_4'].includes((o.status || '').toLowerCase())
       ).length;
-
-      document.getElementById('kpiPreparing').textContent = preparing;
-      document.getElementById('kpiOutForDelivery').textContent = outForDelivery;
-      document.getElementById('kpiDelivered').textContent = delivered;
     }
 
     function renderOrdersList() {
       const container = document.getElementById('ordersList');
       if (!container) return;
-
       if (ordersData.length === 0) {
         container.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">No orders for this station yet.</div>`;
         return;
       }
 
       const approvedRiders = ridersData.filter(r => Boolean(r.is_approved ?? r.approved ?? true));
-
       container.innerHTML = ordersData.map(order => {
         const status = (order.status || 'preparing').toLowerCase();
         const shortId = String(order.id).slice(0, 8).toUpperCase();
@@ -853,9 +958,7 @@
         const customerPhone = order.customer_phone || '';
         const address = order.delivery_address || order.location || 'Nairobi';
         const assignedRider = ridersData.find(r => String(r.id) === String(order.rider_id));
-        const assignedLabel = assignedRider
-          ? (assignedRider.full_name || assignedRider.name)
-          : (order.rider_name || 'Unassigned');
+        const assignedLabel = assignedRider ? (assignedRider.full_name || assignedRider.name) : (order.rider_name || 'Unassigned');
 
         const riderOptions = approvedRiders.map(r => {
           const rName = r.full_name || r.name || 'Rider';
@@ -884,19 +987,12 @@
                 <option value="">-- Assign Rider --</option>
                 ${riderOptions}
               </select>
-
               <button onclick="updateOrderStatus('${order.id}', 'preparing')"
-                class="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100">
-                Preparing
-              </button>
+                class="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100">Preparing</button>
               <button onclick="updateOrderStatus('${order.id}', 'out_for_delivery')"
-                class="text-xs font-bold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700">
-                Dispatch
-              </button>
+                class="text-xs font-bold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700">Dispatch</button>
               <button onclick="updateOrderStatus('${order.id}', 'delivered')"
-                class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">
-                Delivered
-              </button>
+                class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Delivered</button>
             </div>
           </div>
         `;
@@ -907,57 +1003,30 @@
       if (!riderId) return;
       const rider = ridersData.find(r => String(r.id) === String(riderId));
       const riderName = rider ? (rider.full_name || rider.name || 'Rider') : 'Rider';
-
       const { error } = await supabaseClient
         .from('orders')
-        .update({
-          rider_id: riderId,
-          rider_name: riderName,
-          status: 'out_for_delivery'
-        })
+        .update({ rider_id: riderId, rider_name: riderName, status: 'out_for_delivery' })
         .eq('id', orderId);
-
-      if (error) {
-        alert('❌ Failed to assign rider: ' + error.message);
-        return;
-      }
-
+      if (error) { alert('❌ Failed to assign rider: ' + error.message); return; }
       showToast(`🛵 Assigned to ${riderName} & marked Out for Delivery`);
       await loadOrders();
     }
 
     async function updateOrderStatus(orderId, newStatus) {
-      const { error } = await supabaseClient
-        .from('orders')
-        .update({ status: newStatus })
-        .eq('id', orderId);
-
-      if (error) {
-        alert('❌ Failed to update order: ' + error.message);
-        return;
-      }
-
+      const { error } = await supabaseClient.from('orders').update({ status: newStatus }).eq('id', orderId);
+      if (error) { alert('❌ Failed to update order: ' + error.message); return; }
       showToast(`✅ Order updated to ${newStatus.replace(/_/g, ' ')}`);
       await loadOrders();
     }
 
-    // =========================================================================
-    // 7. RIDER MANAGEMENT (CREATE WITH GOOGLE EMAIL, APPROVE & DELETE)
-    // =========================================================================
     async function loadRiders() {
       if (!selectedTenantId) return;
-
       const { data, error } = await supabaseClient
         .from('profiles')
         .select('*')
         .eq('role', 'rider')
         .eq('tenant_id', selectedTenantId);
-
-      if (error) {
-        console.error('Riders fetch error:', error);
-        return;
-      }
-
+      if (error) { console.error('Riders fetch error:', error); return; }
       ridersData = data || [];
       renderRidersList();
     }
@@ -965,7 +1034,6 @@
     function renderRidersList() {
       const container = document.getElementById('ridersList');
       if (!container) return;
-
       if (ridersData.length === 0) {
         container.innerHTML = `<div class="text-sm text-slate-400 col-span-full py-3">No riders assigned to this branch yet. Add one above.</div>`;
         return;
@@ -975,30 +1043,20 @@
         const isApproved = Boolean(rider.is_approved ?? rider.approved ?? true);
         const name = rider.full_name || rider.name || 'Unnamed Rider';
         const phone = rider.phone || 'No phone';
-        const email = rider.email ? ` • ✉️ ${rider.email}` : '';
         const plate = rider.bike_plate ? ` • 🏍️ ${rider.bike_plate}` : '';
-
         return `
           <div class="border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3 bg-white">
             <div class="min-w-0">
               <div class="font-bold text-sm text-slate-900 truncate">${name}</div>
               <div class="text-xs text-slate-500 truncate">${phone}${plate}</div>
-              ${email ? `<div class="text-[11px] text-blue-600 font-semibold truncate">${rider.email}</div>` : ''}
+              ${rider.email ? `<div class="text-[11px] text-blue-600 font-semibold truncate">${rider.email}</div>` : ''}
               <span class="inline-block mt-1 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                 ${isApproved ? 'Active Rider' : 'Pending Approval'}
               </span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              ${!isApproved ? `
-                <button onclick="approveRider('${rider.id}')"
-                  class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">
-                  Approve
-                </button>
-              ` : ''}
-              <button onclick="deleteRider('${rider.id}')"
-                class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
-                Remove
-              </button>
+              ${!isApproved ? `<button onclick="approveRider('${rider.id}')" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Approve</button>` : ''}
+              <button onclick="deleteRider('${rider.id}')" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Remove</button>
             </div>
           </div>
         `;
@@ -1008,52 +1066,36 @@
     async function createStationRider(event) {
       event.preventDefault();
       if (!selectedTenantId) return;
-
       const fullName = document.getElementById('newRiderName').value.trim();
       const phone = document.getElementById('newRiderPhone').value.trim();
       const email = document.getElementById('newRiderEmail').value.trim().toLowerCase();
       const plate = document.getElementById('newRiderPlate').value.trim();
       if (!fullName || !phone) return;
 
-      const payload = {
+      const { error } = await supabaseClient.from('profiles').insert([{
         tenant_id: selectedTenantId,
         role: 'rider',
         full_name: fullName,
         phone: phone,
         email: email || null,
         bike_plate: plate || null,
+        pin: '1234',
         is_approved: true
-      };
+      }]);
 
-      const { error } = await supabaseClient
-        .from('profiles')
-        .insert([payload]);
-
-      if (error) {
-        alert('❌ Failed to add rider: ' + error.message);
-        return;
-      }
-
+      if (error) { alert('❌ Failed to add rider: ' + error.message); return; }
       document.getElementById('newRiderName').value = '';
       document.getElementById('newRiderPhone').value = '';
       document.getElementById('newRiderEmail').value = '';
       document.getElementById('newRiderPlate').value = '';
-      showToast(`✅ Added rider ${fullName}${email ? ' (Google login enabled)' : ''}`);
+      showToast(`✅ Added rider ${fullName} (Default PIN: 1234)`);
       await loadRiders();
       renderOrdersList();
     }
 
     async function approveRider(riderId) {
-      const { error } = await supabaseClient
-        .from('profiles')
-        .update({ is_approved: true })
-        .eq('id', riderId);
-
-      if (error) {
-        alert('❌ Failed to approve rider: ' + error.message);
-        return;
-      }
-
+      const { error } = await supabaseClient.from('profiles').update({ is_approved: true }).eq('id', riderId);
+      if (error) { alert('❌ Failed to approve rider: ' + error.message); return; }
       showToast('✅ Rider approved');
       await loadRiders();
       renderOrdersList();
@@ -1061,25 +1103,17 @@
 
     async function deleteRider(riderId) {
       if (!confirm('Remove this rider from the station?')) return;
-
-      const { error } = await supabaseClient
-        .from('profiles')
-        .delete()
-        .eq('id', riderId);
-
-      if (error) {
-        alert('❌ Failed to remove rider: ' + error.message);
-        return;
-      }
-
+      const { error } = await supabaseClient.from('profiles').delete().eq('id', riderId);
+      if (error) { alert('❌ Failed to remove rider: ' + error.message); return; }
       showToast('🗑️ Rider removed');
       await loadRiders();
       renderOrdersList();
     }
 
     // =========================================================================
-    // 8. BOOTSTRAP PORTAL
+    // 7. BOOTSTRAP PORTAL
     // =========================================================================
+    applySavedAdminTheme();
     document.addEventListener('DOMContentLoaded', async () => {
       const isAuthenticated = await checkAdminSession();
       if (isAuthenticated) {
