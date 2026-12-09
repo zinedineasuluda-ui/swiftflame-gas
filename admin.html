@@ -180,7 +180,6 @@
   <!-- TOP NAVIGATION BAR -->
   <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <!-- Left: Logo & Portal Title -->
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shrink-0 shadow-lg shadow-orange-500/20">
           🔥
@@ -195,7 +194,6 @@
         </div>
       </div>
 
-      <!-- Right: Branch Selector, Settings, Customer Link & Logout -->
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
           <span class="text-xs text-rose-400">📍</span>
@@ -255,11 +253,11 @@
 
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Delivered Today</span>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">History (30 Days)</span>
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
         </div>
         <div id="kpiDelivered" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
-        <div class="text-xs text-slate-500 mt-1">Stage 4 completed</div>
+        <div class="text-xs text-slate-500 mt-1">Delivered &amp; retained 30 days</div>
       </div>
     </section>
 
@@ -288,19 +286,19 @@
         </div>
       </div>
 
-      <!-- BRAND FILTER TABS -->
       <div id="brandTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-
-      <!-- INVENTORY CARDS GRID -->
       <div id="inventoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
     </section>
 
-    <!-- LIVE DISPATCH ORDERS QUEUE -->
+    <!-- LIVE STATION ORDERS (ACTIVE DISPATCH ONLY) -->
     <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-extrabold text-slate-900">Live Station Orders</h2>
-          <p class="text-xs text-slate-500">Assign riders to active orders or advance delivery stages.</p>
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-extrabold text-slate-900">Live Station Orders</h2>
+            <span id="liveOrdersCountBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">0</span>
+          </div>
+          <p class="text-xs text-slate-500">Active orders in progress. Once marked Delivered, orders move automatically to 30-Day History below.</p>
         </div>
         <button onclick="refreshOrdersAndRiders()"
           class="text-xs font-bold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
@@ -309,7 +307,28 @@
       </div>
 
       <div id="ordersList" class="space-y-3">
-        <div class="text-sm text-slate-400 py-6 text-center">Loading station orders...</div>
+        <div class="text-sm text-slate-400 py-6 text-center">Loading live station orders...</div>
+      </div>
+    </section>
+
+    <!-- 30-DAY DELIVERY HISTORY ARCHIVE -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-extrabold text-slate-900">📦 Delivery History (30-Day Retention)</h2>
+            <span id="historyOrdersCountBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0</span>
+          </div>
+          <p class="text-xs text-slate-500">Completed deliveries are stored here for 30 days and automatically deleted afterwards.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="historySearchInput" oninput="renderHistoryList()" placeholder="Search customer, phone, or #ID..."
+            class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div id="historyList" class="space-y-2.5">
+        <div class="text-sm text-slate-400 py-4 text-center">No completed deliveries in the last 30 days.</div>
       </div>
     </section>
 
@@ -326,7 +345,6 @@
         </button>
       </div>
 
-      <!-- ADD NEW RIDER INLINE FORM -->
       <form onsubmit="createStationRider(event)"
         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
         <div>
@@ -376,13 +394,16 @@
       { size: '22.5kg', refill: 4850,  newCyl: 10500 },
       { size: '50kg',   refill: 10400, newCyl: 19500 }
     ];
+    const RETENTION_DAYS = 30;
+    const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
     let currentUser = null;
     let tenantsList = [];
     let selectedTenantId = null;
     let selectedBrand = 'TotalEnergies';
     let inventoryData = [];
-    let ordersData = [];
+    let liveOrdersData = [];
+    let historyOrdersData = [];
     let ridersData = [];
 
     // =========================================================================
@@ -475,7 +496,7 @@
     }
 
     // =========================================================================
-    // 3. HELPERS & AUTH CHECK (GOOGLE OAUTH + PHONE & PIN FALLBACK)
+    // 3. HELPERS & AUTH CHECK
     // =========================================================================
     function showToast(msg) {
       const el = document.getElementById('toastBanner');
@@ -494,6 +515,10 @@
       if (row.size_kg !== null && row.size_kg !== undefined) return `${Number(row.size_kg)}kg`.toLowerCase();
       if (row.cylinder_size) return String(row.cylinder_size).toLowerCase();
       return '';
+    }
+
+    function isDeliveredStatus(status) {
+      return ['delivered', 'completed', 'stage_4'].includes(String(status || '').toLowerCase());
     }
 
     async function signInAdminWithGoogle() {
@@ -912,8 +937,33 @@
     }
 
     // =========================================================================
-    // 6. ORDERS & RIDERS
+    // 6. LIVE ORDERS vs 30-DAY HISTORY & AUTO-PURGE
     // =========================================================================
+    async function purgeExpiredHistoryOrders(allOrders) {
+      const now = Date.now();
+      const expiredIds = allOrders
+        .filter(o => {
+          if (!isDeliveredStatus(o.status)) return false;
+          const completedTs = new Date(o.delivered_at || o.created_at).getTime();
+          return !Number.isNaN(completedTs) && (now - completedTs) >= RETENTION_MS;
+        })
+        .map(o => o.id);
+
+      if (expiredIds.length > 0) {
+        await supabaseClient
+          .from('orders')
+          .delete()
+          .in('id', expiredIds);
+      }
+
+      // Also invoke server-side SQL cleanup if created
+      try {
+        await supabaseClient.rpc('cleanup_old_delivered_orders');
+      } catch (_) {}
+
+      return expiredIds;
+    }
+
     async function loadOrders() {
       if (!selectedTenantId) return;
       const { data, error } = await supabaseClient
@@ -921,36 +971,48 @@
         .select('*')
         .eq('tenant_id', selectedTenantId)
         .order('created_at', { ascending: false })
-        .limit(30);
+        .limit(100);
 
-      if (error) { console.error('Orders fetch error:', error); return; }
-      ordersData = data || [];
+      if (error) {
+        console.error('Orders fetch error:', error);
+        return;
+      }
+
+      const rawOrders = data || [];
+      const expiredIds = await purgeExpiredHistoryOrders(rawOrders);
+      const validOrders = rawOrders.filter(o => !expiredIds.includes(o.id));
+
+      // Split strictly: active orders stay in Live Station Orders; delivered orders move to 30-Day History
+      liveOrdersData = validOrders.filter(o => !isDeliveredStatus(o.status));
+      historyOrdersData = validOrders.filter(o => isDeliveredStatus(o.status));
+
       updatePipelineKpis();
       renderOrdersList();
+      renderHistoryList();
     }
 
     function updatePipelineKpis() {
-      document.getElementById('kpiPreparing').textContent = ordersData.filter(o =>
+      document.getElementById('kpiPreparing').textContent = liveOrdersData.filter(o =>
         ['pending', 'confirmed', 'preparing', 'stage_1', 'stage_2'].includes((o.status || '').toLowerCase())
       ).length;
-      document.getElementById('kpiOutForDelivery').textContent = ordersData.filter(o =>
+      document.getElementById('kpiOutForDelivery').textContent = liveOrdersData.filter(o =>
         ['out_for_delivery', 'in_transit', 'dispatched', 'stage_3'].includes((o.status || '').toLowerCase())
       ).length;
-      document.getElementById('kpiDelivered').textContent = ordersData.filter(o =>
-        ['delivered', 'completed', 'stage_4'].includes((o.status || '').toLowerCase())
-      ).length;
+      document.getElementById('kpiDelivered').textContent = historyOrdersData.length;
+      document.getElementById('liveOrdersCountBadge').textContent = liveOrdersData.length;
+      document.getElementById('historyOrdersCountBadge').textContent = historyOrdersData.length;
     }
 
     function renderOrdersList() {
       const container = document.getElementById('ordersList');
       if (!container) return;
-      if (ordersData.length === 0) {
-        container.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">No orders for this station yet.</div>`;
+      if (liveOrdersData.length === 0) {
+        container.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">No active orders in progress. Completed orders appear in Delivery History below.</div>`;
         return;
       }
 
       const approvedRiders = ridersData.filter(r => Boolean(r.is_approved ?? r.approved ?? true));
-      container.innerHTML = ordersData.map(order => {
+      container.innerHTML = liveOrdersData.map(order => {
         const status = (order.status || 'preparing').toLowerCase();
         const shortId = String(order.id).slice(0, 8).toUpperCase();
         const total = Number(order.total_amount ?? order.total_price ?? 0).toLocaleString();
@@ -999,6 +1061,60 @@
       }).join('');
     }
 
+    function renderHistoryList() {
+      const container = document.getElementById('historyList');
+      if (!container) return;
+
+      const query = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+      const filtered = query
+        ? historyOrdersData.filter(o =>
+            String(o.id).toLowerCase().includes(query) ||
+            (o.customer_name || '').toLowerCase().includes(query) ||
+            (o.customer_phone || '').toLowerCase().includes(query) ||
+            (o.delivery_address || o.location || '').toLowerCase().includes(query)
+          )
+        : historyOrdersData;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-sm text-slate-400 py-5 text-center">No matching completed orders in the 30-day history archive.</div>`;
+        return;
+      }
+
+      const now = Date.now();
+      container.innerHTML = filtered.map(order => {
+        const shortId = String(order.id).slice(0, 8).toUpperCase();
+        const total = Number(order.total_amount ?? order.total_price ?? 0).toLocaleString();
+        const customerName = order.customer_name || 'Customer';
+        const customerPhone = order.customer_phone || '';
+        const address = order.delivery_address || order.location || 'Nairobi';
+        const riderLabel = order.rider_name || 'Station Rider';
+
+        const deliveredDate = new Date(order.delivered_at || order.created_at);
+        const elapsedMs = Math.max(0, now - deliveredDate.getTime());
+        const daysLeft = Math.max(1, Math.ceil((RETENTION_MS - elapsedMs) / (24 * 60 * 60 * 1000)));
+        const formattedDate = deliveredDate.toLocaleDateString('en-KE', {
+          day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/40">
+            <div class="space-y-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-700 text-white">#${shortId}</span>
+                <span class="text-xs font-extrabold text-slate-900">KES ${total}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">🛵 ${riderLabel}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">⏳ Auto-deletes in ${daysLeft}d</span>
+              </div>
+              <div class="text-xs font-bold text-slate-800">${customerName} ${customerPhone ? `• ${customerPhone}` : ''} — <span class="font-normal text-slate-500">📍 ${address}</span></div>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-500 shrink-0">
+              Delivered: ${formattedDate}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     async function assignRiderToOrder(orderId, riderId) {
       if (!riderId) return;
       const rider = ridersData.find(r => String(r.id) === String(riderId));
@@ -1013,12 +1129,32 @@
     }
 
     async function updateOrderStatus(orderId, newStatus) {
-      const { error } = await supabaseClient.from('orders').update({ status: newStatus }).eq('id', orderId);
-      if (error) { alert('❌ Failed to update order: ' + error.message); return; }
-      showToast(`✅ Order updated to ${newStatus.replace(/_/g, ' ')}`);
+      const updates = { status: newStatus };
+      if (isDeliveredStatus(newStatus)) {
+        updates.delivered_at = new Date().toISOString();
+      }
+
+      const { error } = await supabaseClient
+        .from('orders')
+        .update(updates)
+        .eq('id', orderId);
+
+      if (error) {
+        alert('❌ Failed to update order: ' + error.message);
+        return;
+      }
+
+      if (isDeliveredStatus(newStatus)) {
+        showToast('📦 Order delivered & moved to 30-Day History!');
+      } else {
+        showToast(`✅ Order updated to ${newStatus.replace(/_/g, ' ')}`);
+      }
       await loadOrders();
     }
 
+    // =========================================================================
+    // 7. RIDERS MANAGEMENT
+    // =========================================================================
     async function loadRiders() {
       if (!selectedTenantId) return;
       const { data, error } = await supabaseClient
@@ -1111,7 +1247,7 @@
     }
 
     // =========================================================================
-    // 7. BOOTSTRAP PORTAL
+    // 8. BOOTSTRAP PORTAL
     // =========================================================================
     applySavedAdminTheme();
     document.addEventListener('DOMContentLoaded', async () => {
