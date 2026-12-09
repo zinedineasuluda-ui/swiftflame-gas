@@ -1,375 +1,601 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SwiftFlame Gas • Dispatch Rider Portal</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwiftFlame Rider — Mobile Delivery Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    /* LIGHT THEME OVERRIDES FOR DAYLIGHT VISIBILITY */
+    html.light body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    html.light header {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html.light .bg-slate-900,
+    html.light .bg-slate-900\/80 {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html.light .bg-slate-950 {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.light .bg-slate-800 {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html.light .text-white {
+      color: #0f172a !important;
+    }
+    html.light .text-slate-200,
+    html.light .text-slate-300,
+    html.light .text-slate-400 {
+      color: #475569 !important;
+    }
+    html.light input {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen pb-12">
+<body class="min-h-screen flex flex-col">
 
-    <!-- RIDER LOGIN GATE (Shown if no active approved rider session) -->
-    <div id="rider-login-screen" class="fixed inset-0 bg-slate-950/95 flex items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
-            <div class="text-center space-y-1">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-2xl mx-auto shadow">
-                    🏍️
-                </div>
-                <h1 class="text-xl font-extrabold text-slate-900 pt-2">SwiftFlame Rider Portal</h1>
-                <p class="text-xs text-slate-500">Sign in with your approved station rider account</p>
-            </div>
-
-            <!-- Google OAuth Button -->
-            <button type="button" onclick="signInRiderWithGoogle()"
-                class="w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 transition shadow-sm">
-                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
-                Continue with Google
-            </button>
-
-            <div class="relative flex items-center justify-center">
-                <div class="border-t border-slate-200 w-full"></div>
-                <span class="bg-white px-3 text-[11px] font-bold uppercase text-slate-400">or login with phone ID</span>
-                <div class="border-t border-slate-200 w-full"></div>
-            </div>
-
-            <!-- Phone / Login ID Fallback -->
-            <form onsubmit="signInRiderWithPhone(event)" class="space-y-3">
-                <div>
-                    <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Registered Phone / Login ID</label>
-                    <input type="text" id="rider-login-phone" required placeholder="e.g. 0712345678"
-                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-orange-500">
-                </div>
-                <button type="submit"
-                    class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition">
-                    Sign In with Phone ID
-                </button>
-            </form>
-
-            <div class="text-center pt-1">
-                <a href="index.html" class="text-xs font-bold text-orange-600 hover:underline">← Back to Customer Storefront</a>
-            </div>
+  <!-- RIDER LOGIN GATE -->
+  <div id="riderLoginScreen" class="fixed inset-0 bg-slate-950/95 flex items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-2xl mx-auto shadow-lg shadow-orange-500/20">
+          🛵
         </div>
+        <h1 class="text-xl font-extrabold text-white pt-2">SwiftFlame Rider Console</h1>
+        <p class="text-xs text-slate-400">Sign in to view your assigned gas deliveries</p>
+      </div>
+
+      <!-- Google OAuth Button -->
+      <button type="button" onclick="signInRiderWithGoogle()"
+        class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 transition shadow-sm">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
+        Continue with Google
+      </button>
+
+      <div class="relative flex items-center justify-center">
+        <div class="border-t border-slate-800 w-full"></div>
+        <span class="bg-slate-900 px-3 text-[11px] font-bold uppercase text-slate-500">or login with phone &amp; pin</span>
+        <div class="border-t border-slate-800 w-full"></div>
+      </div>
+
+      <!-- Phone & PIN Fallback -->
+      <form onsubmit="signInRiderWithPhone(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Registered Rider Phone</label>
+          <input type="text" id="riderLoginPhone" required placeholder="e.g. 0712345678"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Rider Security PIN / Password</label>
+          <input type="password" id="riderLoginPin" required placeholder="Default: 1234"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <button type="submit"
+          class="w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition">
+          Open Rider Console
+        </button>
+      </form>
+
+      <div class="text-center pt-1">
+        <a href="index.html" class="text-xs font-bold text-orange-400 hover:underline">← Back to Customer Storefront</a>
+      </div>
     </div>
+  </div>
 
-    <!-- TOP RIDER HEADER -->
-    <header class="bg-slate-900 text-white px-5 py-4 shadow-md sticky top-0 z-40">
-        <div class="max-w-3xl mx-auto flex justify-between items-center gap-3">
-            <div class="flex items-center gap-3">
-                <span class="text-2xl">🏍️</span>
-                <div>
-                    <h1 class="font-extrabold text-base sm:text-lg leading-tight" id="rider-header-name">SwiftFlame Rider</h1>
-                    <p class="text-xs text-slate-400" id="rider-header-branch">Active Station Depot</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <span class="bg-green-500/20 text-green-400 border border-green-500/30 text-[11px] font-bold px-2.5 py-1 rounded-full animate-pulse">
-                    ● Live
-                </span>
-                <button onclick="riderLogout()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
-                    Sign Out
-                </button>
-            </div>
+  <!-- RIDER SETTINGS MODAL (PIN / PASSWORD & THEME) -->
+  <div id="riderSettingsModal" class="fixed inset-0 bg-slate-950/85 hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">⚙️</span>
+          <h2 class="text-base font-extrabold text-white">Rider Settings</h2>
         </div>
-    </header>
+        <button onclick="closeRiderSettingsModal()" class="text-slate-400 hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
 
-    <main class="max-w-3xl mx-auto p-4 sm:p-6 space-y-5">
-
-        <!-- RIDER SHIFT & STATS BAR -->
-        <div class="grid grid-cols-3 gap-3">
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm text-center">
-                <div class="text-[11px] font-bold text-slate-400 uppercase">Assigned Jobs</div>
-                <div class="text-2xl font-extrabold text-orange-600 mt-0.5" id="rider-stat-active">0</div>
-            </div>
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm text-center">
-                <div class="text-[11px] font-bold text-slate-400 uppercase">Completed</div>
-                <div class="text-2xl font-extrabold text-slate-900 mt-0.5" id="rider-stat-done">0</div>
-            </div>
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm text-center">
-                <div class="text-[11px] font-bold text-slate-400 uppercase">Branch Collected</div>
-                <div class="text-lg sm:text-xl font-extrabold text-green-600 mt-1" id="rider-stat-collected">KES 0</div>
-            </div>
+      <!-- Theme Switcher -->
+      <div class="space-y-2">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-400">Screen Mode (Day / Night)</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="riderThemeBtnLight" onclick="setRiderTheme('light')"
+            class="py-2.5 px-3 rounded-xl border border-slate-700 text-xs font-extrabold flex items-center justify-center gap-2 transition">
+            ☀️ Daylight Mode
+          </button>
+          <button type="button" id="riderThemeBtnDark" onclick="setRiderTheme('dark')"
+            class="py-2.5 px-3 rounded-xl border border-slate-700 text-xs font-extrabold flex items-center justify-center gap-2 transition">
+            🌙 Night Mode
+          </button>
         </div>
+      </div>
 
-        <!-- ACTIVE DELIVERIES SECTION -->
-        <section class="space-y-3">
-            <div class="flex justify-between items-center">
-                <div>
-                    <h2 class="text-lg font-extrabold text-slate-900">📦 My Delivery Queue</h2>
-                    <p class="text-xs text-slate-500">Collect payment to Branch Till before marking delivered</p>
-                </div>
-                <button onclick="renderRiderJobs()" class="text-xs font-bold text-orange-600 hover:underline">
-                    🔄 Refresh
-                </button>
-            </div>
-
-            <div id="rider-jobs-list" class="space-y-4"></div>
-        </section>
-
-    </main>
-
-    <!-- BRANCH M-PESA PROMPT MODAL -->
-    <div id="mpesa-prompt-modal" class="fixed inset-0 bg-slate-900/75 hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center border-b pb-3">
-                <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-green-700 bg-green-100 px-2 py-0.5 rounded">M-Pesa Branch Collection</span>
-                    <h3 class="text-lg font-extrabold text-slate-900 mt-1" id="mpesa-modal-title">Prompt Customer Payment</h3>
-                </div>
-                <button onclick="closeMpesaModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">✕</button>
-            </div>
-
-            <div class="bg-slate-900 text-white rounded-xl p-4 space-y-1">
-                <div class="text-xs text-slate-400">Funds Channeled Directly To Branch Account:</div>
-                <div class="font-extrabold text-base text-green-400" id="mpesa-branch-account">SwiftFlame Westlands • Till 8459201</div>
-                <div class="text-xs text-slate-300" id="mpesa-order-amount">Amount Due: KES 0</div>
-            </div>
-
-            <div>
-                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Customer M-Pesa Phone Number</label>
-                <input type="tel" id="mpesa-customer-phone" placeholder="e.g. 0712345678"
-                    class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-green-600">
-            </div>
-
-            <button id="send-stk-btn" onclick="sendBranchStkPrompt()"
-                class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-xl text-sm transition">
-                📲 Send M-Pesa STK Prompt to Customer
-            </button>
-
-            <div id="stk-sent-box" class="hidden border-t pt-4 space-y-3">
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
-                    ⏳ <strong>Prompt Sent!</strong> Ask customer to enter their M-Pesa PIN to pay <strong id="stk-confirm-till"></strong>.
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Enter M-Pesa Receipt Code (e.g. SJK892PL1M)</label>
-                    <input type="text" id="mpesa-receipt-input" placeholder="Paste or type M-Pesa code"
-                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm uppercase font-mono focus:outline-none focus:border-green-600">
-                </div>
-                <button onclick="confirmBranchPayment()"
-                    class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm transition">
-                    ✅ Confirm Payment Received in Branch Account
-                </button>
-            </div>
+      <!-- Change PIN / Password Form -->
+      <form onsubmit="saveRiderSecuritySettings(event)" class="space-y-3 border-t border-slate-800 pt-4">
+        <div class="text-[11px] font-extrabold uppercase text-slate-400">Change Rider PIN / Password</div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Current PIN / Password</label>
+          <input type="password" id="currentRiderPinInput" required placeholder="Current PIN (e.g. 1234)"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
         </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">New PIN / Password (min 4 chars)</label>
+          <input type="password" id="newRiderPinInput" minlength="4" required placeholder="Enter new PIN or password"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Confirm New PIN / Password</label>
+          <input type="password" id="confirmRiderPinInput" minlength="4" required placeholder="Re-enter new PIN or password"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeRiderSettingsModal()"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Cancel
+          </button>
+          <button type="submit" id="saveRiderSettingsBtn"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-400 text-slate-950 transition">
+            Save New PIN
+          </button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="db.js"></script>
-    <script>
-        let activeRider = null;
-        let TENANT_ID = null;
-        let BRANCH_INFO = { name: 'Branch Depot', mpesa_type: 'Buy Goods Till', mpesa_account: '8459201', account_name: 'SWIFTFLAME GAS' };
-        let activePaymentOrder = null;
+  <!-- TOP RIDER HEADER -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-slate-950 font-extrabold text-lg shrink-0">
+          🛵
+        </div>
+        <div class="truncate">
+          <div id="riderNameHeader" class="font-extrabold text-sm sm:text-base text-white truncate">SwiftFlame Rider</div>
+          <div id="riderBranchHeader" class="text-[11px] text-amber-400 font-semibold truncate">Loading branch...</div>
+        </div>
+      </div>
 
-        // Detect Supabase client exported by db.js
-        function getSupaClient() {
-            return window.supabaseClient || window._supabase || window.sb || (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
-        }
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="openRiderSettingsModal()" title="Settings"
+          class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-2 rounded-xl transition">
+          ⚙️
+        </button>
+        <button onclick="loadRiderOrders()"
+          class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
+          ↻ Refresh
+        </button>
+        <button onclick="logoutRider()"
+          class="text-xs font-bold bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 px-3 py-2 rounded-xl transition">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
 
-        async function signInRiderWithGoogle() {
-            const client = getSupaClient();
-            if (!client || !client.auth) {
-                return alert('Supabase Auth client not found in db.js. Please check db.js initialization.');
-            }
-            const { error } = await client.auth.signInWithOAuth({
-                provider: 'google',
-                options: {
-                    redirectTo: window.location.origin + window.location.pathname
-                }
-            });
-            if (error) alert('Google Sign-In failed: ' + error.message);
-        }
+  <!-- TOAST -->
+  <div id="riderToast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-xl">
+  </div>
 
-        async function signInRiderWithPhone(e) {
-            e.preventDefault();
-            const phone = document.getElementById('rider-login-phone').value.trim();
-            const client = getSupaClient();
-            if (!client) return alert('Database client unavailable.');
+  <!-- MAIN RIDER QUEUE -->
+  <main class="max-w-3xl w-full mx-auto px-4 py-5 space-y-6 flex-1">
 
-            const { data: profile, error } = await client
-                .from('profiles')
-                .select('*, tenants(*)')
-                .eq('phone', phone)
-                .eq('role', 'rider')
-                .eq('is_approved', true)
-                .maybeSingle();
+    <!-- SUMMARY PILLS -->
+    <section class="grid grid-cols-2 gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="text-[11px] font-extrabold uppercase text-orange-400">Active Runs</div>
+        <div id="statActiveRuns" class="text-2xl font-extrabold text-white mt-1">0</div>
+        <div class="text-[11px] text-slate-400">Assigned or ready for pickup</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="text-[11px] font-extrabold uppercase text-emerald-400">Completed</div>
+        <div id="statCompletedRuns" class="text-2xl font-extrabold text-white mt-1">0</div>
+        <div class="text-[11px] text-slate-400">Delivered cylinders</div>
+      </div>
+    </section>
 
-            if (error || !profile || !profile.tenant_id) {
-                return alert('Access Restricted: Phone ID not found or not approved by a Station Manager.');
-            }
+    <!-- MY ASSIGNED DELIVERIES -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300">My Assigned Deliveries</h2>
+        <span id="myCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-400">0</span>
+      </div>
+      <div id="myDeliveriesList" class="space-y-3">
+        <div class="text-sm text-slate-500 py-6 text-center">Loading your deliveries...</div>
+      </div>
+    </section>
 
-            localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
-            unlockRiderPortal(profile);
-        }
+    <!-- UNASSIGNED BRANCH ORDERS -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-400">Available Station Orders</h2>
+        <span id="poolCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+      </div>
+      <div id="availableOrdersList" class="space-y-3"></div>
+    </section>
 
-        async function initRiderAuth() {
-            const client = getSupaClient();
+  </main>
 
-            // 1. Check if returning from Google OAuth redirect
-            if (client && client.auth) {
-                const { data: { session } } = await client.auth.getSession();
-                if (session && session.user && session.user.email) {
-                    const { data: profile, error } = await client
-                        .from('profiles')
-                        .select('*, tenants(*)')
-                        .ilike('email', session.user.email)
-                        .eq('role', 'rider')
-                        .eq('is_approved', true)
-                        .maybeSingle();
+  <script src="db.js"></script>
+  <script>
+    let currentRider = null;
+    let branchInfo = null;
+    let branchOrders = [];
 
-                    if (error || !profile || !profile.tenant_id) {
-                        await client.auth.signOut();
-                        localStorage.removeItem('swiftflame_current_user');
-                        alert(`Access Restricted: ${session.user.email} is not registered as an approved rider.`);
-                        return;
-                    }
+    // =========================================================================
+    // THEME & SETTINGS MODAL CONTROLS
+    // =========================================================================
+    function applySavedRiderTheme() {
+      const savedTheme = localStorage.getItem('swiftflame_rider_theme') || 'dark';
+      setRiderTheme(savedTheme, false);
+    }
 
-                    localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
-                    unlockRiderPortal(profile);
-                    return;
-                }
-            }
+    function setRiderTheme(mode, notify = true) {
+      const isLight = mode === 'light';
+      document.documentElement.classList.toggle('light', isLight);
+      document.documentElement.classList.toggle('dark', !isLight);
+      localStorage.setItem('swiftflame_rider_theme', mode);
 
-            // 2. Otherwise check existing localStorage session
-            const savedUser = JSON.parse(localStorage.getItem('swiftflame_current_user'));
-            if (savedUser && savedUser.role === 'rider' && savedUser.is_approved && savedUser.tenant_id) {
-                unlockRiderPortal(savedUser);
-            } else {
-                localStorage.removeItem('swiftflame_current_user');
-            }
-        }
+      const lightBtn = document.getElementById('riderThemeBtnLight');
+      const darkBtn = document.getElementById('riderThemeBtnDark');
+      if (lightBtn && darkBtn) {
+        lightBtn.className = `py-2.5 px-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition ${
+          isLight ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-700 text-slate-300'
+        }`;
+        darkBtn.className = `py-2.5 px-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition ${
+          !isLight ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-300 text-slate-700'
+        }`;
+      }
+      if (notify) showRiderToast(`🎨 Switched to ${isLight ? 'Daylight' : 'Night'} Mode`);
+    }
 
-        function unlockRiderPortal(profile) {
-            activeRider = profile;
-            TENANT_ID = activeRider.tenant_id;
-            BRANCH_INFO = activeRider.tenants || BRANCH_INFO;
+    function openRiderSettingsModal() {
+      const modal = document.getElementById('riderSettingsModal');
+      if (!modal) return;
+      document.getElementById('currentRiderPinInput').value = '';
+      document.getElementById('newRiderPinInput').value = '';
+      document.getElementById('confirmRiderPinInput').value = '';
+      setRiderTheme(localStorage.getItem('swiftflame_rider_theme') || 'dark', false);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
 
-            document.getElementById('rider-login-screen').classList.add('hidden');
-            document.getElementById('rider-header-name').innerText = `${activeRider.full_name} ${activeRider.plate_number ? `(${activeRider.plate_number})` : ''}`;
-            document.getElementById('rider-header-branch').innerText = `${BRANCH_INFO.name} • Approved Rider`;
+    function closeRiderSettingsModal() {
+      const modal = document.getElementById('riderSettingsModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
 
-            renderRiderJobs();
-            SwiftFlameDB.subscribeToBranchOrders(TENANT_ID, () => renderRiderJobs());
-        }
+    async function saveRiderSecuritySettings(e) {
+      e.preventDefault();
+      if (!currentRider || !currentRider.id) {
+        alert('Session expired. Please sign in again.');
+        return;
+      }
 
-        async function riderLogout() {
-            const client = getSupaClient();
-            if (client && client.auth) {
-                await client.auth.signOut();
-            }
+      const currentPin = document.getElementById('currentRiderPinInput').value.trim();
+      const newPin = document.getElementById('newRiderPinInput').value.trim();
+      const confirmPin = document.getElementById('confirmRiderPinInput').value.trim();
+
+      const storedPin = String(currentRider.pin || currentRider.password || '1234');
+      if (currentPin !== storedPin) {
+        alert('❌ Current PIN / Password is incorrect.');
+        return;
+      }
+      if (newPin !== confirmPin) {
+        alert('❌ New PIN and Confirm PIN do not match.');
+        return;
+      }
+
+      const btn = document.getElementById('saveRiderSettingsBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        const { error } = await supabaseClient
+          .from('profiles')
+          .update({ pin: newPin })
+          .eq('id', currentRider.id);
+
+        if (error) throw error;
+
+        currentRider.pin = newPin;
+        localStorage.setItem('swiftflame_current_user', JSON.stringify(currentRider));
+        closeRiderSettingsModal();
+        showRiderToast('✅ Rider PIN updated!');
+      } catch (err) {
+        alert('❌ Failed to update PIN: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save New PIN';
+      }
+    }
+
+    // =========================================================================
+    // RIDER AUTH & DISPATCH QUEUE
+    // =========================================================================
+    function showRiderToast(msg) {
+      const el = document.getElementById('riderToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._riderToastTimer);
+      window._riderToastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    async function signInRiderWithGoogle() {
+      if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+        alert('❌ Supabase client not found in db.js.');
+        return;
+      }
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) alert('❌ Google Sign-In failed: ' + error.message);
+    }
+
+    async function signInRiderWithPhone(e) {
+      e.preventDefault();
+      const phone = document.getElementById('riderLoginPhone').value.trim();
+      const enteredPin = document.getElementById('riderLoginPin').value.trim();
+      if (!phone) return;
+
+      const { data: profile, error } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('phone', phone)
+        .eq('role', 'rider')
+        .eq('is_approved', true)
+        .maybeSingle();
+
+      if (error || !profile) {
+        alert('Access Restricted: Phone number not found or rider not approved yet.');
+        return;
+      }
+
+      const validPin = String(profile.pin || profile.password || '1234');
+      if (enteredPin !== validPin) {
+        alert('❌ Incorrect Rider PIN / Password.');
+        return;
+      }
+
+      localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+      currentRider = profile;
+      await unlockRiderConsole();
+    }
+
+    async function checkRiderSession() {
+      if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session && session.user && session.user.email) {
+          const { data: profile, error } = await supabaseClient
+            .from('profiles')
+            .select('*')
+            .ilike('email', session.user.email)
+            .eq('role', 'rider')
+            .eq('is_approved', true)
+            .maybeSingle();
+
+          if (error || !profile) {
+            await supabaseClient.auth.signOut();
             localStorage.removeItem('swiftflame_current_user');
-            window.location.reload();
+            alert(`Access Restricted: ${session.user.email} is not registered as an approved Rider.`);
+            return false;
+          }
+
+          localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+          currentRider = profile;
+          return true;
         }
+      }
 
-        async function renderRiderJobs() {
-            if (!TENANT_ID) return;
-            const orders = await SwiftFlameDB.getOrders(TENANT_ID);
-            const myJobs = orders.filter(o => !o.rider_id || o.rider_id === activeRider.id);
-
-            const activeJobs = myJobs.filter(o => o.stage < 4);
-            const completedJobs = myJobs.filter(o => o.stage === 4);
-            const collected = myJobs.filter(o => o.payment_status === 'Paid to Branch').reduce((s, o) => s + (o.total_amount || 0), 0);
-
-            document.getElementById('rider-stat-active').innerText = activeJobs.length;
-            document.getElementById('rider-stat-done').innerText = completedJobs.length;
-            document.getElementById('rider-stat-collected').innerText = `KES ${collected.toLocaleString()}`;
-
-            const container = document.getElementById('rider-jobs-list');
-            if (activeJobs.length === 0) {
-                container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-500 font-semibold border border-slate-200">🛵 No active deliveries for ${BRANCH_INFO.name} right now.</div>`;
-                return;
-            }
-
-            const stageLabels = { 1: '1. Order Received', 2: '2. Cylinder Loaded', 3: '3. Rider En Route' };
-            container.innerHTML = activeJobs.map(o => {
-                const isPaid = o.payment_status === 'Paid to Branch';
-                return `
-                    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <span class="text-[11px] font-extrabold uppercase tracking-wide text-orange-600">${BRANCH_INFO.name}</span>
-                                <h3 class="text-lg font-extrabold text-slate-900">Order #${o.id}</h3>
-                                <p class="text-sm font-semibold text-slate-700">${o.summary}</p>
-                                <p class="text-xs text-slate-500 mt-1">👤 ${o.customer_name} • 📍 ${o.delivery_address}</p>
-                            </div>
-                            <span class="bg-orange-100 text-orange-800 text-xs font-bold px-3 py-1 rounded-full">${stageLabels[o.stage] || 'Active'}</span>
-                        </div>
-
-                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-3">
-                            <div>
-                                <div class="text-xs font-bold text-slate-800">
-                                    💰 KES ${(o.total_amount || 0).toLocaleString()} •
-                                    <span class="${isPaid ? 'text-green-600' : 'text-amber-600'}">
-                                        ${isPaid ? `✅ Paid (${o.mpesa_receipt})` : '⏳ Unpaid (Branch Till)'}
-                                    </span>
-                                </div>
-                                <div class="text-[11px] text-slate-500">Account: ${BRANCH_INFO.account_name} (${BRANCH_INFO.mpesa_account})</div>
-                            </div>
-                            ${!isPaid
-                                ? `<button onclick='openMpesaPrompt(${JSON.stringify(o)})' class="bg-green-600 hover:bg-green-500 text-white text-xs font-bold px-3 py-2 rounded-lg shrink-0">📲 Prompt Payment</button>`
-                                : `<span class="text-xs font-extrabold text-green-700 bg-green-100 px-2.5 py-1 rounded-lg">Verified</span>`}
-                        </div>
-
-                        <div class="grid grid-cols-3 gap-2 pt-1">
-                            <a href="${o.map_link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.delivery_address + ', Nairobi')}`}" target="_blank"
-                               class="bg-slate-900 text-white text-xs font-bold py-3 rounded-xl text-center">🗺️ Map</a>
-                            <button onclick="setEnRoute('${o.id}')" class="bg-amber-500 text-slate-950 text-xs font-bold py-3 rounded-xl">🏍️ En Route</button>
-                            <button onclick="markDelivered('${o.id}', ${isPaid})" class="${isPaid ? 'bg-orange-600 text-white' : 'bg-slate-200 text-slate-500'} text-xs font-bold py-3 rounded-xl">✅ Delivered</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+      try {
+        const raw = localStorage.getItem('swiftflame_current_user');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.role === 'rider' && (parsed.is_approved ?? true)) {
+            currentRider = parsed;
+            return true;
+          }
         }
+      } catch (e) {
+        console.warn('Invalid rider session JSON:', e);
+      }
 
-        function openMpesaPrompt(order) {
-            activePaymentOrder = order;
-            document.getElementById('mpesa-modal-title').innerText = `Collect Payment • #${order.id}`;
-            document.getElementById('mpesa-branch-account').innerText = `${BRANCH_INFO.account_name} (${BRANCH_INFO.mpesa_type}: ${BRANCH_INFO.mpesa_account})`;
-            document.getElementById('mpesa-order-amount').innerText = `Amount Due: KES ${(order.total_amount || 0).toLocaleString()}`;
-            document.getElementById('mpesa-customer-phone').value = order.customer_phone || '';
-            document.getElementById('mpesa-receipt-input').value = '';
-            document.getElementById('stk-sent-box').classList.add('hidden');
-            document.getElementById('stk-confirm-till').innerText = `${BRANCH_INFO.mpesa_type} ${BRANCH_INFO.mpesa_account}`;
-            const modal = document.getElementById('mpesa-prompt-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
+      return false;
+    }
 
-        function closeMpesaModal() {
-            const modal = document.getElementById('mpesa-prompt-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
+    async function unlockRiderConsole() {
+      document.getElementById('riderLoginScreen')?.classList.add('hidden');
+      document.getElementById('riderNameHeader').textContent =
+        currentRider.full_name || currentRider.name || 'Rider';
 
-        async function sendBranchStkPrompt() {
-            const phone = document.getElementById('mpesa-customer-phone').value.trim();
-            if (!phone || phone.length < 10) return alert('Enter a valid 10-digit customer M-Pesa phone number.');
-            await SwiftFlameDB.updateOrder(activePaymentOrder.id, { customer_phone: phone, payment_status: 'STK Prompt Sent' });
-            document.getElementById('stk-sent-box').classList.remove('hidden');
-            renderRiderJobs();
-        }
+      if (currentRider.tenant_id) {
+        const { data } = await supabaseClient
+          .from('tenants')
+          .select('*')
+          .eq('id', currentRider.tenant_id)
+          .single();
+        branchInfo = data;
+        document.getElementById('riderBranchHeader').textContent =
+          branchInfo ? `📍 ${branchInfo.name}` : 'Assigned Depot';
+      } else {
+        document.getElementById('riderBranchHeader').textContent = 'All Stations';
+      }
 
-        async function confirmBranchPayment() {
-            const code = document.getElementById('mpesa-receipt-input').value.trim().toUpperCase();
-            if (!code || code.length < 6) return alert('Enter the M-Pesa confirmation code.');
-            await SwiftFlameDB.updateOrder(activePaymentOrder.id, { payment_status: 'Paid to Branch', mpesa_receipt: code });
-            closeMpesaModal();
-            renderRiderJobs();
-        }
+      await loadRiderOrders();
+    }
 
-        async function setEnRoute(orderId) {
-            await SwiftFlameDB.updateOrder(orderId, { stage: 3, rider_id: activeRider.id });
-            renderRiderJobs();
-        }
+    async function logoutRider() {
+      if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
+        await supabaseClient.auth.signOut();
+      }
+      localStorage.removeItem('swiftflame_current_user');
+      window.location.reload();
+    }
 
-        async function markDelivered(orderId, isPaid) {
-            if (!isPaid) return alert('⚠️ Collect and verify Branch M-Pesa Till payment before marking delivered.');
-            await SwiftFlameDB.updateOrder(orderId, { stage: 4 });
-            renderRiderJobs();
-            alert(`✅ Order #${orderId} completed and synced to ${BRANCH_INFO.name}!`);
-        }
+    async function loadRiderOrders() {
+      let query = supabaseClient
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(40);
 
-        window.addEventListener('DOMContentLoaded', initRiderAuth);
-    </script>
+      if (currentRider && currentRider.tenant_id) {
+        query = query.eq('tenant_id', currentRider.tenant_id);
+      }
+
+      const { data, error } = await query;
+      if (error) { console.error('Rider orders fetch error:', error); return; }
+
+      branchOrders = data || [];
+      renderRiderQueues();
+    }
+
+    function renderRiderQueues() {
+      const myId = String(currentRider.id);
+      const myOrders = branchOrders.filter(o => String(o.rider_id) === myId);
+      const activeMyOrders = myOrders.filter(o =>
+        !['delivered', 'completed', 'cancelled', 'stage_4'].includes((o.status || '').toLowerCase())
+      );
+      const completedMyOrders = myOrders.filter(o =>
+        ['delivered', 'completed', 'stage_4'].includes((o.status || '').toLowerCase())
+      );
+      const unassignedOrders = branchOrders.filter(o =>
+        !o.rider_id && !['delivered', 'completed', 'cancelled', 'stage_4'].includes((o.status || '').toLowerCase())
+      );
+
+      document.getElementById('statActiveRuns').textContent = activeMyOrders.length;
+      document.getElementById('statCompletedRuns').textContent = completedMyOrders.length;
+      document.getElementById('myCountBadge').textContent = activeMyOrders.length;
+      document.getElementById('poolCountBadge').textContent = unassignedOrders.length;
+
+      const myContainer = document.getElementById('myDeliveriesList');
+      myContainer.innerHTML = activeMyOrders.length === 0
+        ? `<div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">No active runs assigned to you right now. Claim an order below or wait for dispatch.</div>`
+        : activeMyOrders.map(o => buildOrderCard(o, true)).join('');
+
+      const poolContainer = document.getElementById('availableOrdersList');
+      poolContainer.innerHTML = unassignedOrders.length === 0
+        ? `<div class="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-5 text-center text-xs text-slate-500">No unassigned station orders waiting.</div>`
+        : unassignedOrders.map(o => buildOrderCard(o, false)).join('');
+    }
+
+    function buildOrderCard(order, isMine) {
+      const shortId = String(order.id).slice(0, 8).toUpperCase();
+      const status = (order.status || 'preparing').toLowerCase();
+      const total = Number(order.total_amount ?? order.total_price ?? 0).toLocaleString();
+      const customerName = order.customer_name || 'Customer';
+      const customerPhone = order.customer_phone || '';
+      const address = order.delivery_address || order.location || 'Nairobi';
+      const itemsText = typeof order.items === 'string'
+        ? order.items
+        : Array.isArray(order.items)
+          ? order.items.map(i => `${i.qty || 1}x ${i.brand || ''} ${i.size || ''}`).join(', ')
+          : (order.cylinder_summary || 'LPG Cylinder Order');
+
+      const mapQuery = encodeURIComponent(`${address}, Nairobi`);
+      const phoneLink = customerPhone ? `<a href="tel:${customerPhone}" class="text-xs font-bold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white">📞 Call</a>` : '';
+
+      const primaryAction = isMine
+        ? `
+          <button onclick="riderAdvanceOrder('${order.id}', 'out_for_delivery')"
+            class="flex-1 text-xs font-extrabold py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white">
+            🛵 En Route
+          </button>
+          <button onclick="riderAdvanceOrder('${order.id}', 'delivered')"
+            class="flex-1 text-xs font-extrabold py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white">
+            ✅ Mark Delivered
+          </button>
+        `
+        : `
+          <button onclick="claimStationOrder('${order.id}')"
+            class="w-full text-xs font-extrabold py-2.5 px-4 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950">
+            ✋ Claim &amp; Start Delivery
+          </button>
+        `;
+
+      return `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 text-amber-400">#${shortId}</span>
+              <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-orange-500/20 text-orange-300">${status.replace(/_/g, ' ')}</span>
+            </div>
+            <div class="text-sm font-extrabold text-emerald-400">KES ${total}</div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-sm font-extrabold text-white">${customerName} ${customerPhone ? `• ${customerPhone}` : ''}</div>
+            <div class="text-xs text-slate-300 font-medium">🛢️ ${itemsText}</div>
+            <div class="text-xs text-slate-400">📍 ${address}</div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            ${phoneLink}
+            <a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank"
+              class="text-xs font-bold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400">
+              🗺️ Map
+            </a>
+            ${primaryAction}
+          </div>
+        </div>
+      `;
+    }
+
+    async function claimStationOrder(orderId) {
+      const riderName = currentRider.full_name || currentRider.name || 'Rider';
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ rider_id: currentRider.id, rider_name: riderName, status: 'out_for_delivery' })
+        .eq('id', orderId);
+
+      if (error) { alert('❌ Could not claim order: ' + error.message); return; }
+      showRiderToast('🛵 Order claimed! Safe ride.');
+      await loadRiderOrders();
+    }
+
+    async function riderAdvanceOrder(orderId, nextStatus) {
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ status: nextStatus })
+        .eq('id', orderId);
+
+      if (error) { alert('❌ Could not update order: ' + error.message); return; }
+      showRiderToast(nextStatus === 'delivered' ? '🎉 Delivery completed!' : '🛵 Status set to En Route');
+      await loadRiderOrders();
+    }
+
+    applySavedRiderTheme();
+    document.addEventListener('DOMContentLoaded', async () => {
+      const ok = await checkRiderSession();
+      if (ok) {
+        await unlockRiderConsole();
+      }
+    });
+  </script>
 </body>
 </html>
