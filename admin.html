@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SwiftFlame Dispatch — Station Manager & Rider Portal</title>
+  <title>SwiftFlame Dispatch — Station Manager </title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -211,7 +211,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">Station Riders &amp; Approvals</h2>
-          <p class="text-xs text-slate-500">Add new delivery riders to this branch, approve signups, or remove riders.</p>
+          <p class="text-xs text-slate-500">Add new delivery riders to this branch (auto-creates their Google &amp; Phone login profile), approve signups, or remove riders.</p>
         </div>
         <button onclick="refreshOrdersAndRiders()"
           class="self-start sm:self-auto text-xs font-bold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
@@ -221,7 +221,7 @@
 
       <!-- ADD NEW RIDER INLINE FORM -->
       <form onsubmit="createStationRider(event)"
-        class="grid grid-cols-1 sm:grid-cols-4 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
         <div>
           <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Rider Full Name *</label>
           <input id="newRiderName" type="text" required placeholder="e.g. Kelvin Mwangi"
@@ -230,6 +230,11 @@
         <div>
           <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Phone / Login ID *</label>
           <input id="newRiderPhone" type="text" required placeholder="e.g. 0712345678"
+            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Rider Google Email</label>
+          <input id="newRiderEmail" type="email" placeholder="e.g. rider@gmail.com"
             class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
         </div>
         <div>
@@ -937,7 +942,7 @@
     }
 
     // =========================================================================
-    // 7. RIDER MANAGEMENT (CREATE, APPROVE & DELETE)
+    // 7. RIDER MANAGEMENT (CREATE WITH GOOGLE EMAIL, APPROVE & DELETE)
     // =========================================================================
     async function loadRiders() {
       if (!selectedTenantId) return;
@@ -969,7 +974,8 @@
       container.innerHTML = ridersData.map(rider => {
         const isApproved = Boolean(rider.is_approved ?? rider.approved ?? true);
         const name = rider.full_name || rider.name || 'Unnamed Rider';
-        const phone = rider.phone || rider.email || 'No contact';
+        const phone = rider.phone || 'No phone';
+        const email = rider.email ? ` • ✉️ ${rider.email}` : '';
         const plate = rider.bike_plate ? ` • 🏍️ ${rider.bike_plate}` : '';
 
         return `
@@ -977,6 +983,7 @@
             <div class="min-w-0">
               <div class="font-bold text-sm text-slate-900 truncate">${name}</div>
               <div class="text-xs text-slate-500 truncate">${phone}${plate}</div>
+              ${email ? `<div class="text-[11px] text-blue-600 font-semibold truncate">${rider.email}</div>` : ''}
               <span class="inline-block mt-1 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                 ${isApproved ? 'Active Rider' : 'Pending Approval'}
               </span>
@@ -1004,6 +1011,7 @@
 
       const fullName = document.getElementById('newRiderName').value.trim();
       const phone = document.getElementById('newRiderPhone').value.trim();
+      const email = document.getElementById('newRiderEmail').value.trim().toLowerCase();
       const plate = document.getElementById('newRiderPlate').value.trim();
       if (!fullName || !phone) return;
 
@@ -1012,6 +1020,7 @@
         role: 'rider',
         full_name: fullName,
         phone: phone,
+        email: email || null,
         bike_plate: plate || null,
         is_approved: true
       };
@@ -1027,8 +1036,9 @@
 
       document.getElementById('newRiderName').value = '';
       document.getElementById('newRiderPhone').value = '';
+      document.getElementById('newRiderEmail').value = '';
       document.getElementById('newRiderPlate').value = '';
-      showToast(`✅ Added rider ${fullName}`);
+      showToast(`✅ Added rider ${fullName}${email ? ' (Google login enabled)' : ''}`);
       await loadRiders();
       renderOrdersList();
     }
