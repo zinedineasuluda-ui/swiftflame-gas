@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,51 +12,158 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #020617;
       color: #f8fafc;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    /* LIGHT THEME OVERRIDES */
+    html.light body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    html.light header,
+    html.light section,
+    html.light #superSettingsCard,
+    html.light #superLoginCard {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html.light .bg-slate-950,
+    html.light .bg-slate-950\/60 {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.light .bg-slate-800 {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html.light .text-white {
+      color: #0f172a !important;
+    }
+    html.light .text-slate-200,
+    html.light .text-slate-300,
+    html.light .text-slate-400,
+    html.light .text-slate-500 {
+      color: #475569 !important;
+    }
+    html.light input,
+    html.light select {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- SUPER ADMIN LOGIN GATE -->
+  <!-- STRICT OWNER-ONLY LOGIN GATE -->
   <div id="superAdminLoginScreen" class="fixed inset-0 bg-slate-950/95 flex items-center justify-center z-50 p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+    <div id="superLoginCard" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
       <div class="text-center space-y-1">
         <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-2xl mx-auto shadow-lg shadow-orange-500/20">
           👑
         </div>
         <h1 class="text-xl font-extrabold text-white pt-2">SwiftFlame Super Admin</h1>
-        <p class="text-xs text-slate-400">Platform Owner &amp; Tenant Management Console</p>
+        <p class="text-xs text-slate-400">Restricted Owner Console • Authorized Access Only</p>
+      </div>
+
+      <!-- Phone & PIN Login Form -->
+      <form onsubmit="signInSuperAdminWithPhone(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Owner Phone Number *</label>
+          <input type="text" id="superAdminPhone" required placeholder="Enter registered owner phone"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Security PIN / Password *</label>
+          <input type="password" id="superAdminPin" minlength="4" required placeholder="Enter security PIN / password"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <button type="submit" id="superPhoneLoginBtn"
+          class="w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition shadow-lg shadow-orange-500/20">
+          Sign In as Owner
+        </button>
+      </form>
+
+      <div class="relative flex items-center justify-center">
+        <div class="border-t border-slate-800 w-full"></div>
+        <span class="bg-slate-900 px-3 text-[11px] font-bold uppercase text-slate-500">or</span>
+        <div class="border-t border-slate-800 w-full"></div>
       </div>
 
       <!-- Google OAuth Button -->
       <button type="button" onclick="signInSuperAdminWithGoogle()"
-        class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 transition shadow-sm">
+        class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 transition shadow-sm border border-slate-300">
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
-        Continue with Google
+        Continue with Owner Google Account
       </button>
-
-      <div class="relative flex items-center justify-center">
-        <div class="border-t border-slate-800 w-full"></div>
-        <span class="bg-slate-900 px-3 text-[11px] font-bold uppercase text-slate-500">or login with owner phone</span>
-        <div class="border-t border-slate-800 w-full"></div>
-      </div>
-
-      <!-- Phone Fallback -->
-      <form onsubmit="signInSuperAdminWithPhone(event)" class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Owner Registered Phone</label>
-          <input type="text" id="superAdminPhone" required placeholder="e.g. 0700000000"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
-        </div>
-        <button type="submit"
-          class="w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition">
-          Sign In as Super Admin
-        </button>
-      </form>
 
       <div class="text-center pt-1">
         <a href="index.html" class="text-xs font-bold text-orange-400 hover:underline">← Back to Customer Storefront</a>
       </div>
+    </div>
+  </div>
+
+  <!-- SUPER ADMIN SETTINGS MODAL (THEME + CHANGE PHONE & PIN / PASSWORD) -->
+  <div id="superSettingsModal" class="fixed inset-0 bg-slate-950/85 hidden items-center justify-center z-50 p-4">
+    <div id="superSettingsCard" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">⚙️</span>
+          <h2 class="text-base font-extrabold text-white">Owner Settings</h2>
+        </div>
+        <button onclick="closeSuperSettingsModal()" class="text-slate-400 hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <div class="space-y-2">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-400">Appearance Theme</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="superThemeBtnLight" onclick="setSuperTheme('light')"
+            class="py-2.5 px-3 rounded-xl border border-slate-700 text-xs font-extrabold flex items-center justify-center gap-2 transition">
+            ☀️ Light Mode
+          </button>
+          <button type="button" id="superThemeBtnDark" onclick="setSuperTheme('dark')"
+            class="py-2.5 px-3 rounded-xl border border-slate-700 text-xs font-extrabold flex items-center justify-center gap-2 transition">
+            🌙 Dark Mode
+          </button>
+        </div>
+      </div>
+
+      <!-- Update Phone & PIN / Password Form -->
+      <form onsubmit="saveSuperSecuritySettings(event)" class="space-y-3 border-t border-slate-800 pt-4">
+        <div class="text-[11px] font-extrabold uppercase text-slate-400">Update Login Phone &amp; PIN / Password</div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Owner Phone Number</label>
+          <input type="text" id="settingsSuperPhoneInput" required placeholder="e.g. 0712345678"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Current PIN / Password</label>
+          <input type="password" id="currentSuperPinInput" required placeholder="Enter current PIN / password"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">New PIN / Password (min 4 chars)</label>
+          <input type="password" id="newSuperPinInput" minlength="4" required placeholder="Enter new PIN or password"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Confirm New PIN / Password</label>
+          <input type="password" id="confirmSuperPinInput" minlength="4" required placeholder="Re-enter new PIN or password"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSuperSettingsModal()"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Cancel
+          </button>
+          <button type="submit" id="saveSuperSettingsBtn"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-400 text-slate-950 transition">
+            Save Changes
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -72,18 +179,24 @@
             SwiftFlame SaaS • Super Admin
           </div>
           <div id="superAdminSubtitle" class="text-[11px] text-slate-400 truncate">
-            Platform Licensing &amp; Branch Control • Master PIN Session
+            Platform Licensing &amp; Branch Control
           </div>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openSuperSettingsModal()" title="Settings"
+          class="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
+          <span>⚙️</span>
+          <span class="hidden sm:inline">Settings</span>
+        </button>
+
         <a href="index.html"
-          class="hidden sm:inline-flex items-center gap-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
+          class="hidden md:inline-flex items-center gap-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
           ↗ Live Storefront
         </a>
         <a href="admin.html"
-          class="hidden sm:inline-flex items-center gap-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-2 rounded-xl transition">
+          class="hidden md:inline-flex items-center gap-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-2 rounded-xl transition">
           ↗ Station Admin
         </a>
         <button onclick="logoutSuperAdmin()"
@@ -128,7 +241,7 @@
       <div>
         <h2 class="text-lg font-extrabold text-white">+ Onboard New Gas Shop / Station</h2>
         <p class="text-xs text-slate-400 mt-0.5">
-          Creates a new branch in <code class="text-amber-400">tenants</code> and auto-creates the Station Manager account in <code class="text-amber-400">profiles</code> so they can sign in immediately with Google or Phone ID.
+          Creates a new branch in <code class="text-amber-400">tenants</code> and auto-creates the Station Manager account in <code class="text-amber-400">profiles</code>.
         </p>
       </div>
 
@@ -241,7 +354,103 @@
     }
 
     // =========================================================================
-    // 1. SUPER ADMIN AUTH (GOOGLE OAUTH + AUTO-BOOTSTRAP + PHONE FALLBACK)
+    // 1. THEME & SETTINGS MODAL CONTROLS
+    // =========================================================================
+    function applySavedSuperTheme() {
+      const savedTheme = localStorage.getItem('swiftflame_superadmin_theme') || 'dark';
+      setSuperTheme(savedTheme, false);
+    }
+
+    function setSuperTheme(mode, notify = true) {
+      const isLight = mode === 'light';
+      document.documentElement.classList.toggle('light', isLight);
+      document.documentElement.classList.toggle('dark', !isLight);
+      localStorage.setItem('swiftflame_superadmin_theme', mode);
+
+      const lightBtn = document.getElementById('superThemeBtnLight');
+      const darkBtn = document.getElementById('superThemeBtnDark');
+      if (lightBtn && darkBtn) {
+        lightBtn.className = `py-2.5 px-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition ${
+          isLight ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-700 text-slate-300'
+        }`;
+        darkBtn.className = `py-2.5 px-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition ${
+          !isLight ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-300 text-slate-700'
+        }`;
+      }
+      if (notify) showSuperToast(`🎨 Switched to ${isLight ? 'Light' : 'Dark'} Mode`);
+    }
+
+    function openSuperSettingsModal() {
+      const modal = document.getElementById('superSettingsModal');
+      if (!modal) return;
+      document.getElementById('settingsSuperPhoneInput').value = currentSuperAdmin?.phone || '';
+      document.getElementById('currentSuperPinInput').value = '';
+      document.getElementById('newSuperPinInput').value = '';
+      document.getElementById('confirmSuperPinInput').value = '';
+      setSuperTheme(localStorage.getItem('swiftflame_superadmin_theme') || 'dark', false);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSuperSettingsModal() {
+      const modal = document.getElementById('superSettingsModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveSuperSecuritySettings(e) {
+      e.preventDefault();
+      if (!currentSuperAdmin || !currentSuperAdmin.id) {
+        alert('Session expired. Please sign in again.');
+        return;
+      }
+
+      const newPhone = document.getElementById('settingsSuperPhoneInput').value.trim();
+      const currentPin = document.getElementById('currentSuperPinInput').value.trim();
+      const newPin = document.getElementById('newSuperPinInput').value.trim();
+      const confirmPin = document.getElementById('confirmSuperPinInput').value.trim();
+
+      const storedPin = String(currentSuperAdmin.pin || currentSuperAdmin.password_hash || currentSuperAdmin.password || '');
+      if (currentPin !== storedPin) {
+        alert('❌ Current PIN / Password is incorrect.');
+        return;
+      }
+      if (newPin !== confirmPin) {
+        alert('❌ New PIN and Confirm PIN do not match.');
+        return;
+      }
+
+      const btn = document.getElementById('saveSuperSettingsBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        const { error } = await supabaseClient
+          .from('profiles')
+          .update({ phone: newPhone, pin: newPin, password_hash: newPin })
+          .eq('id', currentSuperAdmin.id);
+
+        if (error) throw error;
+
+        currentSuperAdmin.phone = newPhone;
+        currentSuperAdmin.pin = newPin;
+        currentSuperAdmin.password_hash = newPin;
+        localStorage.setItem('swiftflame_current_user', JSON.stringify(currentSuperAdmin));
+        document.getElementById('superAdminSubtitle').textContent =
+          `Owner Console • ${currentSuperAdmin.full_name || newPhone}`;
+        closeSuperSettingsModal();
+        showSuperToast('✅ Owner phone & PIN/password updated!');
+      } catch (err) {
+        alert('❌ Failed to update settings: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Changes';
+      }
+    }
+
+    // =========================================================================
+    // 2. STRICT SINGLE-OWNER AUTH (NO SELF-REGISTRATION / NO AUTO-CREATE)
     // =========================================================================
     async function signInSuperAdminWithGoogle() {
       if (typeof supabaseClient === 'undefined' || !supabaseClient) {
@@ -258,23 +467,42 @@
     async function signInSuperAdminWithPhone(e) {
       e.preventDefault();
       const phone = document.getElementById('superAdminPhone').value.trim();
-      if (!phone) return;
+      const enteredPin = document.getElementById('superAdminPin').value.trim();
+      if (!phone || !enteredPin) return;
 
-      const { data: profile, error } = await supabaseClient
-        .from('profiles')
-        .select('*')
-        .eq('phone', phone)
-        .in('role', ['superadmin', 'super_admin'])
-        .maybeSingle();
+      const btn = document.getElementById('superPhoneLoginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying Owner...';
 
-      if (error || !profile) {
-        alert('Access Restricted: Phone number is not a Super Admin account.');
-        return;
+      try {
+        const { data: profile, error } = await supabaseClient
+          .from('profiles')
+          .select('*')
+          .eq('phone', phone)
+          .in('role', ['superadmin', 'super_admin'])
+          .eq('is_approved', true)
+          .maybeSingle();
+
+        if (error || !profile) {
+          alert('⛔ Access Denied: Unauthorized phone number.');
+          return;
+        }
+
+        const validPin = String(profile.pin || profile.password_hash || profile.password || '');
+        if (!validPin || enteredPin !== validPin) {
+          alert('⛔ Access Denied: Incorrect Security PIN / Password.');
+          return;
+        }
+
+        localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+        currentSuperAdmin = profile;
+        await unlockSuperAdminConsole();
+      } catch (err) {
+        alert('❌ Login error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In as Owner';
       }
-
-      localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
-      currentSuperAdmin = profile;
-      await unlockSuperAdminConsole();
     }
 
     async function checkSuperAdminSession() {
@@ -283,43 +511,18 @@
         if (session && session.user && session.user.email) {
           const email = session.user.email.toLowerCase();
 
-          let { data: profile } = await supabaseClient
+          const { data: profile, error } = await supabaseClient
             .from('profiles')
             .select('*')
             .ilike('email', email)
             .in('role', ['superadmin', 'super_admin'])
+            .eq('is_approved', true)
             .maybeSingle();
 
-          if (!profile) {
-            const { count } = await supabaseClient
-              .from('profiles')
-              .select('*', { count: 'exact', head: true })
-              .in('role', ['superadmin', 'super_admin']);
-
-            if (count === 0) {
-              const { data: created, error: createErr } = await supabaseClient
-                .from('profiles')
-                .insert([{
-                  full_name: session.user.user_metadata?.full_name || 'Platform Owner',
-                  email: email,
-                  phone: '0700000000',
-                  role: 'superadmin',
-                  pin: '1234',
-                  is_approved: true
-                }])
-                .select()
-                .single();
-
-              if (!createErr && created) {
-                profile = created;
-              }
-            }
-          }
-
-          if (!profile) {
+          if (error || !profile) {
             await supabaseClient.auth.signOut();
             localStorage.removeItem('swiftflame_current_user');
-            alert(`Access Restricted: ${email} is not authorized as Super Admin.`);
+            alert(`⛔ Access Denied: ${email} is not the registered platform owner.`);
             return false;
           }
 
@@ -333,15 +536,28 @@
         const raw = localStorage.getItem('swiftflame_current_user');
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && ['superadmin', 'super_admin'].includes(parsed.role)) {
-            currentSuperAdmin = parsed;
-            return true;
+          if (parsed && ['superadmin', 'super_admin'].includes(parsed.role) && parsed.id) {
+            // Re-verify against Supabase on every load so revoked sessions cannot stay logged in
+            const { data: freshProfile } = await supabaseClient
+              .from('profiles')
+              .select('*')
+              .eq('id', parsed.id)
+              .in('role', ['superadmin', 'super_admin'])
+              .eq('is_approved', true)
+              .maybeSingle();
+
+            if (freshProfile) {
+              currentSuperAdmin = freshProfile;
+              localStorage.setItem('swiftflame_current_user', JSON.stringify(freshProfile));
+              return true;
+            }
           }
         }
       } catch (e) {
         console.warn('Invalid superadmin session JSON:', e);
       }
 
+      localStorage.removeItem('swiftflame_current_user');
       return false;
     }
 
@@ -349,7 +565,7 @@
       document.getElementById('superAdminLoginScreen')?.classList.add('hidden');
       if (currentSuperAdmin) {
         document.getElementById('superAdminSubtitle').textContent =
-          `Owner Console • ${currentSuperAdmin.full_name || currentSuperAdmin.email || 'Super Admin'}`;
+          `Owner Console • ${currentSuperAdmin.full_name || currentSuperAdmin.phone || currentSuperAdmin.email}`;
       }
       await loadAllTenants();
     }
@@ -363,7 +579,7 @@
     }
 
     // =========================================================================
-    // 2. LOAD SHOPS, ONBOARD NEW SHOP, TOGGLE STATUS & DELETE INACTIVE SHOPS
+    // 3. LOAD SHOPS, ONBOARD NEW SHOP, TOGGLE STATUS & DELETE SHOPS
     // =========================================================================
     async function loadAllTenants() {
       const { data, error } = await supabaseClient
@@ -462,7 +678,6 @@
         const managerPhone = document.getElementById('managerPhone').value.trim();
         const managerEmail = document.getElementById('managerEmail').value.trim().toLowerCase();
 
-        // Pre-check slug uniqueness so user gets a friendly warning
         const { data: existingSlug } = await supabaseClient
           .from('tenants')
           .select('id, name')
@@ -499,6 +714,7 @@
             phone: managerPhone,
             email: managerEmail || null,
             pin: '1234',
+            password_hash: '1234',
             is_approved: true
           }]);
 
@@ -544,12 +760,10 @@
       }
 
       try {
-        // 1. Delete dependent branch records cleanly to satisfy foreign-key constraints
         await supabaseClient.from('orders').delete().eq('tenant_id', tenantId);
         await supabaseClient.from('inventory').delete().eq('tenant_id', tenantId);
         await supabaseClient.from('profiles').delete().eq('tenant_id', tenantId);
 
-        // 2. Delete the shop itself from tenants
         const { error } = await supabaseClient
           .from('tenants')
           .delete()
@@ -564,6 +778,7 @@
       }
     }
 
+    applySavedSuperTheme();
     document.addEventListener('DOMContentLoaded', async () => {
       const ok = await checkSuperAdminSession();
       if (ok) {
