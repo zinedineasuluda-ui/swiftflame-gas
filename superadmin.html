@@ -1,433 +1,575 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SwiftFlame SaaS • Super Admin Portal</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwiftFlame SaaS — Super Admin Master Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen pb-14">
+<body class="min-h-screen flex flex-col">
 
-    <!-- SUPER ADMIN LOGIN GATE -->
-    <div id="superAdminLoginScreen" class="fixed inset-0 bg-slate-950/95 flex items-center justify-center z-50 p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
-            <div class="text-center space-y-1">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-2xl mx-auto shadow-lg shadow-orange-500/20">
-                    👑
-                </div>
-                <h1 class="text-xl font-extrabold text-white pt-2">SwiftFlame Super Admin</h1>
-                <p class="text-xs text-slate-400">Platform Owner &amp; SaaS Licensing Control</p>
-            </div>
-
-            <!-- Google OAuth Button -->
-            <button type="button" onclick="signInSuperAdminWithGoogle()"
-                class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 transition shadow-sm">
-                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
-                Continue with Google
-            </button>
-
-            <div class="relative flex items-center justify-center">
-                <div class="border-t border-slate-800 w-full"></div>
-                <span class="bg-slate-900 px-3 text-[11px] font-bold uppercase text-slate-500">or master pin</span>
-                <div class="border-t border-slate-800 w-full"></div>
-            </div>
-
-            <!-- Master PIN Fallback -->
-            <form onsubmit="signInSuperAdminWithPin(event)" class="space-y-3">
-                <div>
-                    <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Master Security PIN</label>
-                    <input type="password" id="superAdminPinInput" required placeholder="••••"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white tracking-widest focus:outline-none focus:border-orange-500">
-                </div>
-                <button type="submit"
-                    class="w-full bg-orange-600 hover:bg-orange-500 text-white font-extrabold py-3 rounded-xl text-sm transition">
-                    Unlock Super Admin
-                </button>
-            </form>
-
-            <div class="text-center pt-1">
-                <a href="index.html" class="text-xs font-bold text-orange-400 hover:underline">← Back to Customer Storefront</a>
-            </div>
+  <!-- SUPER ADMIN LOGIN GATE -->
+  <div id="superAdminLoginScreen" class="fixed inset-0 bg-slate-950/95 flex items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-2xl mx-auto shadow-lg shadow-orange-500/20">
+          👑
         </div>
+        <h1 class="text-xl font-extrabold text-white pt-2">SwiftFlame Super Admin</h1>
+        <p class="text-xs text-slate-400">Platform Owner &amp; Tenant Management Console</p>
+      </div>
+
+      <!-- Google OAuth Button -->
+      <button type="button" onclick="signInSuperAdminWithGoogle()"
+        class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 transition shadow-sm">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
+        Continue with Google
+      </button>
+
+      <div class="relative flex items-center justify-center">
+        <div class="border-t border-slate-800 w-full"></div>
+        <span class="bg-slate-900 px-3 text-[11px] font-bold uppercase text-slate-500">or login with owner phone</span>
+        <div class="border-t border-slate-800 w-full"></div>
+      </div>
+
+      <!-- Phone Fallback -->
+      <form onsubmit="signInSuperAdminWithPhone(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Owner Registered Phone</label>
+          <input type="text" id="superAdminPhone" required placeholder="e.g. 0700000000"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+        <button type="submit"
+          class="w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition">
+          Sign In as Super Admin
+        </button>
+      </form>
+
+      <div class="text-center pt-1">
+        <a href="index.html" class="text-xs font-bold text-orange-400 hover:underline">← Back to Customer Storefront</a>
+      </div>
     </div>
+  </div>
 
-    <!-- TOP SAAS HEADER -->
-    <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
-            <div class="flex items-center gap-3">
-                <span class="text-2xl">👑</span>
-                <div>
-                    <h1 class="font-extrabold text-lg text-white leading-tight">SwiftFlame SaaS • Super Admin</h1>
-                    <p id="superAdminSubtitle" class="text-xs text-slate-400">Platform Licensing, Tenant Onboarding &amp; Subscription Control</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-3">
-                <a href="index.html" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-                    🏪 View Storefront
-                </a>
-                <a href="admin.html" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-                    🔑 Station Admin
-                </a>
-                <button onclick="lockSuperAdmin()" class="bg-red-600 hover:bg-red-500 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-                    🔒 Lock &amp; Sign Out
-                </button>
-            </div>
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shrink-0">
+          🔥
         </div>
-    </header>
+        <div class="truncate">
+          <div class="font-extrabold text-base sm:text-lg text-amber-400 leading-tight truncate">
+            SwiftFlame SaaS • Super Admin
+          </div>
+          <div id="superAdminSubtitle" class="text-[11px] text-slate-400 truncate">
+            Platform Licensing &amp; Branch Control • Master PIN Session
+          </div>
+        </div>
+      </div>
 
-    <main class="max-w-7xl mx-auto p-6 space-y-6">
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="index.html"
+          class="hidden sm:inline-flex items-center gap-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
+          ↗ Live Storefront
+        </a>
+        <a href="admin.html"
+          class="hidden sm:inline-flex items-center gap-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-2 rounded-xl transition">
+          ↗ Station Admin
+        </a>
+        <button onclick="logoutSuperAdmin()"
+          class="text-xs font-bold bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 px-3 py-2 rounded-xl transition">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
 
-        <!-- SAAS REVENUE & PLATFORM METRICS -->
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                <div class="text-xs font-bold text-slate-400 uppercase">Active Gas Shops</div>
-                <div class="text-3xl font-extrabold text-white mt-1" id="saas-active-tenants">0</div>
-                <div class="text-[11px] text-green-400 mt-1" id="saas-total-tenants">0 total onboarded</div>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                <div class="text-xs font-bold text-slate-400 uppercase">Monthly Recurring (MRR)</div>
-                <div class="text-3xl font-extrabold text-green-400 mt-1" id="saas-mrr">KES 0</div>
-                <div class="text-[11px] text-slate-400 mt-1">From active subscriptions</div>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                <div class="text-xs font-bold text-slate-400 uppercase">Network Orders Processed</div>
-                <div class="text-3xl font-extrabold text-orange-400 mt-1" id="saas-total-orders">0</div>
-                <div class="text-[11px] text-slate-400 mt-1">Across all Nairobi depots</div>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                <div class="text-xs font-bold text-slate-400 uppercase">Network GMV (Gas Sales)</div>
-                <div class="text-2xl font-extrabold text-white mt-1" id="saas-gmv">KES 0</div>
-                <div class="text-[11px] text-slate-400 mt-1">Channeled to client Tills</div>
-            </div>
+  <!-- TOAST -->
+  <div id="superToast"
+    class="fixed bottom-5 right-5 z-50 hidden bg-emerald-600 text-white text-xs sm:text-sm font-extrabold px-4 py-3 rounded-xl shadow-2xl">
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8 flex-1">
+
+    <!-- KPI CARDS -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Licensed Gas Shops</div>
+        <div id="kpiTotalShops" class="text-3xl font-extrabold text-white mt-2">0</div>
+        <div class="text-xs text-slate-500 mt-1">Total registered depots</div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Active Subscriptions</div>
+        <div id="kpiActiveShops" class="text-3xl font-extrabold text-white mt-2">0</div>
+        <div class="text-xs text-slate-500 mt-1">Live on customer storefront</div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Est. Monthly SaaS Revenue</div>
+        <div id="kpiMonthlyRevenue" class="text-3xl font-extrabold text-white mt-2">KES 0</div>
+        <div class="text-xs text-slate-500 mt-1">Recurring depot subscriptions</div>
+      </div>
+    </section>
+
+    <!-- ONBOARD NEW GAS SHOP / STATION FORM -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
+      <div>
+        <h2 class="text-lg font-extrabold text-white">+ Onboard New Gas Shop / Station</h2>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Creates a new branch in <code class="text-amber-400">tenants</code> and auto-creates the Station Manager account in <code class="text-amber-400">profiles</code> so they can sign in immediately with Google or Phone ID.
+        </p>
+      </div>
+
+      <form onsubmit="onboardNewGasShop(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Gas Shop / Branch Name *</label>
+          <input id="shopName" type="text" required placeholder="e.g. SwiftFlame Express Gas"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
         </div>
 
-        <!-- ONBOARD NEW GAS SHOP FORM -->
-        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <div>
-                <h2 class="text-lg font-extrabold text-white">➕ Onboard New Nairobi Gas Shop</h2>
-                <p class="text-xs text-slate-400">Automatically creates the branch, M-Pesa routing, and Station Manager profile in Supabase.</p>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">URL Slug (No Spaces) *</label>
+          <input id="shopSlug" type="text" required placeholder="e.g. thikard"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">WhatsApp Dispatch Number (254...) *</label>
+          <input id="shopWhatsapp" type="text" required placeholder="e.g. 254712345678"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">M-Pesa Till / Paybill</label>
+          <input id="shopMpesa" type="text" placeholder="e.g. 123456"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Delivery Coverage Estates</label>
+          <input id="shopEstates" type="text" placeholder="e.g. Thika Rd, Kahawa, Roysambu"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Subscription Plan</label>
+          <select id="shopPlan"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500">
+            <option value="starter">Starter Depot (KES 3,500/mo)</option>
+            <option value="pro">Pro Multi-Rider (KES 7,500/mo)</option>
+            <option value="enterprise">Enterprise Distributor (KES 15,000/mo)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Station Manager Name *</label>
+          <input id="managerName" type="text" required placeholder="e.g. Jane Wanjiku"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Manager Login Phone *</label>
+          <input id="managerPhone" type="text" required placeholder="e.g. 0712345678"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Manager Google Email (For Google Login)</label>
+          <input id="managerEmail" type="email" placeholder="e.g. manager@gmail.com"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-2">
+          <button type="submit" id="onboardSubmitBtn"
+            class="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-orange-500/20 transition">
+            🚀 Activate Gas Shop &amp; Auto-Create Manager Row
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- LICENSED GAS SHOPS & SUBSCRIPTIONS LIST -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Licensed Gas Shops &amp; Subscriptions</h2>
+          <p class="text-xs text-slate-400">Activate or pause branch access, or permanently delete inactive shops.</p>
+        </div>
+        <button onclick="loadAllTenants()"
+          class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div id="shopsList" class="space-y-3">
+        <div class="text-sm text-slate-500 py-6 text-center">Loading licensed shops...</div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="db.js"></script>
+  <script>
+    const PLAN_PRICES = {
+      starter: 3500,
+      pro: 7500,
+      enterprise: 15000
+    };
+
+    let currentSuperAdmin = null;
+    let allTenants = [];
+
+    function showSuperToast(msg) {
+      const el = document.getElementById('superToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._superToastTimer);
+      window._superToastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    // =========================================================================
+    // 1. SUPER ADMIN AUTH (GOOGLE OAUTH + AUTO-BOOTSTRAP + PHONE FALLBACK)
+    // =========================================================================
+    async function signInSuperAdminWithGoogle() {
+      if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+        alert('❌ Supabase client not found in db.js.');
+        return;
+      }
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) alert('❌ Google Sign-In failed: ' + error.message);
+    }
+
+    async function signInSuperAdminWithPhone(e) {
+      e.preventDefault();
+      const phone = document.getElementById('superAdminPhone').value.trim();
+      if (!phone) return;
+
+      const { data: profile, error } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('phone', phone)
+        .in('role', ['superadmin', 'super_admin'])
+        .maybeSingle();
+
+      if (error || !profile) {
+        alert('Access Restricted: Phone number is not a Super Admin account.');
+        return;
+      }
+
+      localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+      currentSuperAdmin = profile;
+      await unlockSuperAdminConsole();
+    }
+
+    async function checkSuperAdminSession() {
+      if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session && session.user && session.user.email) {
+          const email = session.user.email.toLowerCase();
+
+          let { data: profile } = await supabaseClient
+            .from('profiles')
+            .select('*')
+            .ilike('email', email)
+            .in('role', ['superadmin', 'super_admin'])
+            .maybeSingle();
+
+          if (!profile) {
+            const { count } = await supabaseClient
+              .from('profiles')
+              .select('*', { count: 'exact', head: true })
+              .in('role', ['superadmin', 'super_admin']);
+
+            if (count === 0) {
+              const { data: created, error: createErr } = await supabaseClient
+                .from('profiles')
+                .insert([{
+                  full_name: session.user.user_metadata?.full_name || 'Platform Owner',
+                  email: email,
+                  phone: '0700000000',
+                  role: 'superadmin',
+                  pin: '1234',
+                  is_approved: true
+                }])
+                .select()
+                .single();
+
+              if (!createErr && created) {
+                profile = created;
+              }
+            }
+          }
+
+          if (!profile) {
+            await supabaseClient.auth.signOut();
+            localStorage.removeItem('swiftflame_current_user');
+            alert(`Access Restricted: ${email} is not authorized as Super Admin.`);
+            return false;
+          }
+
+          localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+          currentSuperAdmin = profile;
+          return true;
+        }
+      }
+
+      try {
+        const raw = localStorage.getItem('swiftflame_current_user');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && ['superadmin', 'super_admin'].includes(parsed.role)) {
+            currentSuperAdmin = parsed;
+            return true;
+          }
+        }
+      } catch (e) {
+        console.warn('Invalid superadmin session JSON:', e);
+      }
+
+      return false;
+    }
+
+    async function unlockSuperAdminConsole() {
+      document.getElementById('superAdminLoginScreen')?.classList.add('hidden');
+      if (currentSuperAdmin) {
+        document.getElementById('superAdminSubtitle').textContent =
+          `Owner Console • ${currentSuperAdmin.full_name || currentSuperAdmin.email || 'Super Admin'}`;
+      }
+      await loadAllTenants();
+    }
+
+    async function logoutSuperAdmin() {
+      if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
+        await supabaseClient.auth.signOut();
+      }
+      localStorage.removeItem('swiftflame_current_user');
+      window.location.reload();
+    }
+
+    // =========================================================================
+    // 2. LOAD SHOPS, ONBOARD NEW SHOP, TOGGLE STATUS & DELETE INACTIVE SHOPS
+    // =========================================================================
+    async function loadAllTenants() {
+      const { data, error } = await supabaseClient
+        .from('tenants')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        alert('❌ Failed to load gas shops: ' + error.message);
+        return;
+      }
+
+      allTenants = data || [];
+      updateSuperKpis();
+      renderShopsList();
+    }
+
+    function updateSuperKpis() {
+      const total = allTenants.length;
+      const activeList = allTenants.filter(t => Boolean(t.is_active ?? true));
+      const activeCount = activeList.length;
+
+      const monthlyRev = activeList.reduce((sum, t) => {
+        const planKey = String(t.subscription_plan || t.plan || 'starter').toLowerCase();
+        return sum + (PLAN_PRICES[planKey] || 3500);
+      }, 0);
+
+      document.getElementById('kpiTotalShops').textContent = total;
+      document.getElementById('kpiActiveShops').textContent = activeCount;
+      document.getElementById('kpiMonthlyRevenue').textContent = `KES ${monthlyRev.toLocaleString()}`;
+    }
+
+    function renderShopsList() {
+      const container = document.getElementById('shopsList');
+      if (!container) return;
+
+      if (allTenants.length === 0) {
+        container.innerHTML = `<div class="text-sm text-slate-500 py-6 text-center">No gas shops onboarded yet. Use the form above to add your first branch.</div>`;
+        return;
+      }
+
+      container.innerHTML = allTenants.map(shop => {
+        const isActive = Boolean(shop.is_active ?? true);
+        const plan = String(shop.subscription_plan || shop.plan || 'starter').toUpperCase();
+        const whatsapp = shop.whatsapp_number || shop.phone || 'No WhatsApp';
+        const estates = shop.delivery_estates || shop.coverage_areas || 'General Coverage';
+        const safeName = (shop.name || 'Shop').replace(/'/g, "\\'");
+
+        return `
+          <div class="border ${isActive ? 'border-slate-800 bg-slate-950/60' : 'border-rose-900/50 bg-rose-950/10'} rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-base font-extrabold text-white">${shop.name}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-400">/${shop.slug || ''}</span>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">
+                  ${isActive ? 'Active' : 'Inactive / Suspended'}
+                </span>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">
+                  ${plan}
+                </span>
+              </div>
+              <div class="text-xs text-slate-400">📱 WhatsApp: ${whatsapp} • 📍 ${estates}</div>
             </div>
 
-            <form onsubmit="onboardNewShop(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Gas Shop / Branch Name</label>
-                    <input type="text" id="shop-name" required placeholder="e.g. South B Express Gas"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">URL Slug (No Spaces)</label>
-                    <input type="text" id="shop-slug" required placeholder="e.g. southb"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white lowercase focus:outline-none focus:border-orange-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Subscription Plan</label>
-                    <select id="shop-plan" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
-                        <option value="Starter Depot|3500">Starter Depot (KES 3,500/mo)</option>
-                        <option value="Pro Station|7500" selected>Pro Station (KES 7,500/mo)</option>
-                        <option value="Multi-Branch Enterprise|6000">Enterprise Branch (KES 6,000/mo)</option>
-                    </select>
-                </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button onclick="toggleTenantActive('${shop.id}', ${!isActive})"
+                class="text-xs font-extrabold px-3.5 py-2 rounded-xl transition ${isActive ? 'bg-amber-950/80 text-amber-300 border border-amber-800/70 hover:bg-amber-900' : 'bg-emerald-600 text-white hover:bg-emerald-500'}">
+                ${isActive ? 'Pause / Deactivate' : 'Activate Shop'}
+              </button>
 
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Shop M-Pesa Till / Paybill</label>
-                    <input type="text" id="shop-till" required placeholder="e.g. 9182734"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">WhatsApp Dispatch Number (254...)</label>
-                    <input type="text" id="shop-whatsapp" required placeholder="e.g. 254744555666"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Delivery Coverage Estates</label>
-                    <input type="text" id="shop-zones" required placeholder="South B, South C, Nairobi West, Bellevue"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Station Manager Name</label>
-                    <input type="text" id="shop-mgr-name" required placeholder="e.g. Grace Wanjiku"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Manager Login Phone</label>
-                    <input type="tel" id="shop-mgr-phone" required placeholder="e.g. 0744555666"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Manager Google Email (For Google Login)</label>
-                    <input type="email" id="shop-mgr-email" placeholder="e.g. manager@gmail.com"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500">
-                </div>
-
-                <div class="md:col-span-3 flex justify-end">
-                    <button type="submit" class="w-full md:w-auto bg-orange-600 hover:bg-orange-500 text-white font-extrabold py-2.5 px-6 rounded-xl text-sm transition">
-                        🚀 Activate Gas Shop &amp; Auto-Create Manager Row
-                    </button>
-                </div>
-            </form>
-        </section>
-
-        <!-- LICENSED GAS SHOPS DIRECTORY -->
-        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <div class="flex justify-between items-center">
-                <div>
-                    <h2 class="text-lg font-extrabold text-white">🏢 Licensed Gas Shops &amp; Subscriptions</h2>
-                    <p class="text-xs text-slate-400">Suspending a shop immediately locks its Manager &amp; Rider portals until renewal</p>
-                </div>
+              <button onclick="deleteGasShop('${shop.id}', '${safeName}', ${isActive})"
+                class="text-xs font-extrabold px-3.5 py-2 rounded-xl transition ${!isActive ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm' : 'bg-slate-800 hover:bg-rose-900/80 text-rose-300 border border-slate-700'}">
+                🗑️ Delete Shop
+              </button>
             </div>
+          </div>
+        `;
+      }).join('');
+    }
 
-            <div id="tenants-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        </section>
+    async function onboardNewGasShop(e) {
+      e.preventDefault();
+      const btn = document.getElementById('onboardSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Creating Shop & Manager...';
 
-    </main>
+      try {
+        const shopName = document.getElementById('shopName').value.trim();
+        const shopSlug = document.getElementById('shopSlug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+        const shopWhatsapp = document.getElementById('shopWhatsapp').value.trim();
+        const shopMpesa = document.getElementById('shopMpesa').value.trim();
+        const shopEstates = document.getElementById('shopEstates').value.trim();
+        const shopPlan = document.getElementById('shopPlan').value;
 
-    <!-- Supabase SDK & Shared Multi-Tenant DB Layer -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="db.js"></script>
+        const managerName = document.getElementById('managerName').value.trim();
+        const managerPhone = document.getElementById('managerPhone').value.trim();
+        const managerEmail = document.getElementById('managerEmail').value.trim().toLowerCase();
 
-    <script>
-        // Replace with your exact owner Gmail so your superadmin row auto-creates on first Google sign-in
-        const OWNER_EMAIL = 'YOUR_OWNER_GMAIL@gmail.com';
+        // Pre-check slug uniqueness so user gets a friendly warning
+        const { data: existingSlug } = await supabaseClient
+          .from('tenants')
+          .select('id, name')
+          .eq('slug', shopSlug)
+          .maybeSingle();
 
-        // 1. Super Admin Authentication (Auto-Bootstraps Owner Row + Master PIN)
-        async function signInSuperAdminWithGoogle() {
-            if (typeof supabaseClient === 'undefined' || !supabaseClient?.auth) {
-                alert('❌ Supabase client not found in db.js.');
-                return;
-            }
-            const { error } = await supabaseClient.auth.signInWithOAuth({
-                provider: 'google',
-                options: {
-                    redirectTo: window.location.origin + window.location.pathname
-                }
-            });
-            if (error) {
-                alert('❌ Google Sign-In failed: ' + error.message);
-            }
+        if (existingSlug) {
+          alert(`⚠️ The URL slug "${shopSlug}" is already used by "${existingSlug.name}". Please pick a unique slug (e.g. ${shopSlug}2).`);
+          return;
         }
 
-        function signInSuperAdminWithPin(e) {
-            e.preventDefault();
-            const pin = document.getElementById('superAdminPinInput').value.trim();
-            if (pin !== '9999') {
-                alert('Invalid Super Admin PIN.');
-                return;
-            }
-            sessionStorage.setItem('swiftflame_superadmin_unlocked', 'true');
-            unlockSuperAdmin('Master PIN Session');
-        }
+        const { data: tenant, error: tenantErr } = await supabaseClient
+          .from('tenants')
+          .insert([{
+            name: shopName,
+            slug: shopSlug,
+            whatsapp_number: shopWhatsapp,
+            mpesa_till: shopMpesa || null,
+            delivery_estates: shopEstates || null,
+            subscription_plan: shopPlan,
+            is_active: true
+          }])
+          .select()
+          .single();
 
-        async function initSuperAdminAuth() {
-            if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (session && session.user && session.user.email) {
-                    const userEmail = session.user.email.trim().toLowerCase();
+        if (tenantErr) throw tenantErr;
 
-                    let { data: profile, error } = await supabaseClient
-                        .from('profiles')
-                        .select('*')
-                        .ilike('email', userEmail)
-                        .in('role', ['superadmin', 'super_admin'])
-                        .maybeSingle();
+        const { error: profileErr } = await supabaseClient
+          .from('profiles')
+          .insert([{
+            tenant_id: tenant.id,
+            role: 'manager',
+            full_name: managerName,
+            phone: managerPhone,
+            email: managerEmail || null,
+            pin: '1234',
+            is_approved: true
+          }]);
 
-                    // Auto-create the Super Admin profile row if this is the designated owner Gmail
-                    if (!profile && OWNER_EMAIL && userEmail === OWNER_EMAIL.trim().toLowerCase()) {
-                        const { data: created, error: insertErr } = await supabaseClient
-                            .from('profiles')
-                            .insert([{
-                                email: userEmail,
-                                full_name: session.user.user_metadata?.full_name || 'Platform Owner',
-                                role: 'superadmin',
-                                is_approved: true
-                            }])
-                            .select()
-                            .single();
+        if (profileErr) throw profileErr;
 
-                        if (!insertErr && created) {
-                            profile = created;
-                        }
-                    }
+        e.target.reset();
+        showSuperToast(`✅ ${shopName} activated & Manager ${managerName} created!`);
+        await loadAllTenants();
+      } catch (err) {
+        alert('❌ Error onboarding shop: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 Activate Gas Shop & Auto-Create Manager Row';
+      }
+    }
 
-                    if (!profile || !profile.is_approved) {
-                        await supabaseClient.auth.signOut();
-                        sessionStorage.removeItem('swiftflame_superadmin_unlocked');
-                        alert(`Access Restricted: ${session.user.email} is not registered as an approved Super Admin.`);
-                        return;
-                    }
+    async function toggleTenantActive(tenantId, nextState) {
+      const { error } = await supabaseClient
+        .from('tenants')
+        .update({ is_active: nextState })
+        .eq('id', tenantId);
 
-                    sessionStorage.setItem('swiftflame_superadmin_unlocked', 'true');
-                    unlockSuperAdmin(profile.full_name || session.user.email);
-                    return;
-                }
-            }
+      if (error) {
+        alert('❌ Failed to update shop status: ' + error.message);
+        return;
+      }
 
-            if (sessionStorage.getItem('swiftflame_superadmin_unlocked') === 'true') {
-                unlockSuperAdmin('Master PIN Session');
-            }
-        }
+      showSuperToast(nextState ? '✅ Gas shop activated' : '⏸️ Gas shop paused / marked inactive');
+      await loadAllTenants();
+    }
 
-        async function unlockSuperAdmin(label) {
-            document.getElementById('superAdminLoginScreen')?.classList.add('hidden');
-            if (label) {
-                document.getElementById('superAdminSubtitle').textContent =
-                    `Platform Licensing & Tenant Control • ${label}`;
-            }
-            await renderSuperAdmin();
-        }
+    async function deleteGasShop(tenantId, shopName, isActive) {
+      if (isActive) {
+        const proceedActive = confirm(
+          `⚠️ "${shopName}" is currently ACTIVE.\n\nAre you sure you want to permanently delete this shop along with all its inventory, orders, and staff profiles?`
+        );
+        if (!proceedActive) return;
+      } else {
+        const confirmInactive = confirm(
+          `🗑️ Permanently delete inactive shop "${shopName}"?\n\nThis will remove the branch, its inventory, orders, and linked manager/rider profiles, and free up its URL slug.`
+        );
+        if (!confirmInactive) return;
+      }
 
-        async function lockSuperAdmin() {
-            if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
-                await supabaseClient.auth.signOut();
-            }
-            sessionStorage.removeItem('swiftflame_superadmin_unlocked');
-            window.location.reload();
-        }
+      try {
+        // 1. Delete dependent branch records cleanly to satisfy foreign-key constraints
+        await supabaseClient.from('orders').delete().eq('tenant_id', tenantId);
+        await supabaseClient.from('inventory').delete().eq('tenant_id', tenantId);
+        await supabaseClient.from('profiles').delete().eq('tenant_id', tenantId);
 
-        // 2. Onboard New Nairobi Gas Shop + Auto-Create Manager Row in Supabase
-        async function onboardNewShop(e) {
-            e.preventDefault();
-            const submitBtn = e.target.querySelector('button[type="submit"]');
-            submitBtn.disabled = true;
-            submitBtn.innerText = '⏳ Saving to Cloud...';
+        // 2. Delete the shop itself from tenants
+        const { error } = await supabaseClient
+          .from('tenants')
+          .delete()
+          .eq('id', tenantId);
 
-            try {
-                const name = document.getElementById('shop-name').value.trim();
-                const slug = document.getElementById('shop-slug').value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-                const [plan, feeStr] = document.getElementById('shop-plan').value.split('|');
-                const till = document.getElementById('shop-till').value.trim();
-                const whatsapp = document.getElementById('shop-whatsapp').value.trim();
-                const zones = document.getElementById('shop-zones').value.split(',').map(z => z.trim()).filter(Boolean);
-                const mgrName = document.getElementById('shop-mgr-name').value.trim();
-                const mgrPhone = document.getElementById('shop-mgr-phone').value.trim();
-                const mgrEmail = document.getElementById('shop-mgr-email').value.trim().toLowerCase();
+        if (error) throw error;
 
-                const result = await SwiftFlameDB.onboardTenant(
-                    {
-                        slug,
-                        name,
-                        mpesa_type: 'Buy Goods Till',
-                        mpesa_account: till,
-                        account_name: name.toUpperCase(),
-                        whatsapp,
-                        hotline: mgrPhone,
-                        zones: zones.length ? zones : ['Local Delivery Zone'],
-                        plan,
-                        monthly_fee: Number(feeStr),
-                        is_active: true
-                    },
-                    {
-                        name: mgrName,
-                        phone: mgrPhone,
-                        email: mgrEmail || null,
-                        password: '1234'
-                    }
-                );
+        showSuperToast(`🗑️ Deleted "${shopName}" and cleaned up linked records.`);
+        await loadAllTenants();
+      } catch (err) {
+        alert('❌ Failed to delete shop: ' + err.message);
+      }
+    }
 
-                // Ensure manager's Google email & approval are saved on their profile row
-                if (mgrEmail && result?.manager?.id) {
-                    await supabaseClient
-                        .from('profiles')
-                        .update({ email: mgrEmail, is_approved: true })
-                        .eq('id', result.manager.id);
-                } else if (mgrEmail) {
-                    await supabaseClient
-                        .from('profiles')
-                        .update({ email: mgrEmail, is_approved: true })
-                        .eq('phone', mgrPhone)
-                        .in('role', ['manager', 'admin']);
-                }
-
-                e.target.reset();
-                await renderSuperAdmin();
-                alert(`✅ ${name} & Manager Profile Auto-Created!\n\nStorefront Link: index.html?station=${slug}\nManager Phone: ${mgrPhone}\nManager Google Email: ${mgrEmail || 'Not set'}\nM-Pesa Till: ${till}`);
-            } catch (err) {
-                console.error(err);
-                alert(`❌ Error onboarding shop: ${err.message}`);
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.innerText = '🚀 Activate Gas Shop & Auto-Create Manager Row';
-            }
-        }
-
-        // 3. Suspend / Activate Subscription in Supabase
-        async function toggleShopSubscription(tenantId, currentStatus) {
-            try {
-                await SwiftFlameDB.setTenantStatus(tenantId, !currentStatus);
-                await renderSuperAdmin();
-            } catch (err) {
-                alert(`Error updating status: ${err.message}`);
-            }
-        }
-
-        function copyShopLink(slug) {
-            const baseUrl = window.location.href.replace('superadmin.html', 'index.html');
-            const fullUrl = `${baseUrl}?station=${slug}`;
-            navigator.clipboard.writeText(fullUrl);
-            alert(`📋 Custom Branch Link Copied!\n\n${fullUrl}`);
-        }
-
-        // 4. Render Live SaaS Metrics & Tenants from PostgreSQL
-        async function renderSuperAdmin() {
-            try {
-                const [tenants, orders] = await Promise.all([
-                    SwiftFlameDB.getTenants(false),
-                    SwiftFlameDB.getOrders()
-                ]);
-
-                const activeTenants = tenants.filter(t => t.is_active);
-                const mrr = activeTenants.reduce((sum, t) => sum + (t.monthly_fee || 0), 0);
-                const gmv = orders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
-
-                document.getElementById('saas-active-tenants').innerText = activeTenants.length;
-                document.getElementById('saas-total-tenants').innerText = `${tenants.length} total onboarded`;
-                document.getElementById('saas-mrr').innerText = `KES ${mrr.toLocaleString()}`;
-                document.getElementById('saas-total-orders').innerText = orders.length;
-                document.getElementById('saas-gmv').innerText = `KES ${gmv.toLocaleString()}`;
-
-                const listEl = document.getElementById('tenants-list');
-                if (tenants.length === 0) {
-                    listEl.innerHTML = `<div class="col-span-full text-center text-slate-400 py-8">No gas shops onboarded yet. Use the form above to add your first Nairobi depot!</div>`;
-                    return;
-                }
-
-                listEl.innerHTML = tenants.map(t => {
-                    const shopOrders = orders.filter(o => o.tenant_id === t.id).length;
-                    return `
-                        <div class="border ${t.is_active ? 'border-slate-700 bg-slate-950' : 'border-red-900/60 bg-red-950/20'} rounded-2xl p-4 flex flex-col justify-between gap-4">
-                            <div class="space-y-1.5">
-                                <div class="flex justify-between items-start gap-2">
-                                    <div>
-                                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-orange-400">${t.plan} • KES ${(t.monthly_fee || 0).toLocaleString()}/mo</span>
-                                        <h3 class="font-extrabold text-base text-white">${t.name}</h3>
-                                    </div>
-                                    <span class="${t.is_active ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'} text-[11px] font-bold px-2.5 py-0.5 rounded-full">
-                                        ${t.is_active ? 'Active' : 'Suspended'}
-                                    </span>
-                                </div>
-                                <div class="text-xs text-slate-400">💳 M-Pesa Till: <strong class="text-slate-200">${t.mpesa_account}</strong> • 📦 ${shopOrders} orders</div>
-                                <div class="text-[11px] text-slate-500 truncate">📍 ${(t.zones || []).join(', ')}</div>
-                            </div>
-
-                            <div class="flex justify-between items-center border-t border-slate-800 pt-3 gap-2">
-                                <button onclick="copyShopLink('${t.slug}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-1.5 rounded-lg transition">
-                                    🔗 Copy Store Link
-                                </button>
-                                <button onclick="toggleShopSubscription('${t.id}', ${t.is_active})" class="${t.is_active ? 'text-red-400 hover:underline' : 'bg-green-600 text-white px-3 py-1.5 rounded-lg'} text-xs font-bold transition">
-                                    ${t.is_active ? '⏸ Suspend' : '▶ Activate'}
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            } catch (err) {
-                console.error('Supabase load error:', err);
-                alert(`Database Connection Error: ${err.message}\n\nCheck that you pasted your anon public key into db.js and ran the RLS policies.`);
-            }
-        }
-
-        window.addEventListener('DOMContentLoaded', initSuperAdminAuth);
-    </script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const ok = await checkSuperAdminSession();
+      if (ok) {
+        await unlockSuperAdminConsole();
+      }
+    });
+  </script>
 </body>
 </html>
