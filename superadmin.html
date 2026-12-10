@@ -23,7 +23,8 @@
     html.light header,
     html.light section,
     html.light #superSettingsCard,
-    html.light #superLoginCard {
+    html.light #superLoginCard,
+    html.light #shopDetailsCard {
       background-color: #ffffff !important;
       border-color: #e2e8f0 !important;
       color: #0f172a !important;
@@ -104,8 +105,72 @@
     </div>
   </div>
 
+  <!-- SHOP & MANAGER DETAILS MODAL -->
+  <div id="shopDetailsModal" onclick="if(event.target===this) closeShopDetailsModal()"
+    class="fixed inset-0 bg-slate-950/85 hidden items-center justify-center z-50 p-4 overflow-y-auto">
+    <div id="shopDetailsCard" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 my-8">
+      <div class="flex items-start justify-between border-b border-slate-800 pb-3 gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="detailShopTitle" class="text-lg font-extrabold text-white">Shop Details</h2>
+            <span id="detailShopStatus" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Active</span>
+          </div>
+          <p id="detailShopSlug" class="text-xs text-amber-400 font-bold mt-0.5">/slug</p>
+        </div>
+        <button onclick="closeShopDetailsModal()" class="text-slate-400 hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
+
+      <!-- Branch Information Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">WhatsApp Dispatch Number</div>
+          <div id="detailWhatsapp" class="text-sm font-bold text-white mt-1">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">M-Pesa Till / Paybill</div>
+          <div id="detailMpesa" class="text-sm font-bold text-white mt-1">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 sm:col-span-2">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Delivery Coverage Areas / Estates</div>
+          <div id="detailEstates" class="text-sm font-bold text-white mt-1">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Subscription Plan</div>
+          <div id="detailPlan" class="text-sm font-bold text-amber-400 mt-1">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Onboarded Date</div>
+          <div id="detailCreated" class="text-sm font-bold text-white mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- Linked Station Manager & Staff Section -->
+      <div class="space-y-2.5 border-t border-slate-800 pt-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Station Manager &amp; Linked Staff</h3>
+          <span id="detailStaffCount" class="text-[11px] font-bold text-slate-400">Loading...</span>
+        </div>
+        <div id="detailStaffList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+          <div class="text-xs text-slate-500 py-3">Loading manager details...</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
+        <a id="detailStorefrontLink" href="index.html" target="_blank"
+          class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
+          ↗ Open Branch Storefront
+        </a>
+        <button onclick="closeShopDetailsModal()"
+          class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-400 text-slate-950 transition">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- SUPER ADMIN SETTINGS MODAL (THEME + CHANGE PHONE & PIN / PASSWORD) -->
-  <div id="superSettingsModal" class="fixed inset-0 bg-slate-950/85 hidden items-center justify-center z-50 p-4">
+  <div id="superSettingsModal" onclick="if(event.target===this) closeSuperSettingsModal()"
+    class="fixed inset-0 bg-slate-950/85 hidden items-center justify-center z-50 p-4">
     <div id="superSettingsCard" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2">
@@ -318,7 +383,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-lg font-extrabold text-white">Licensed Gas Shops &amp; Subscriptions</h2>
-          <p class="text-xs text-slate-400">Activate or pause branch access, or permanently delete inactive shops.</p>
+          <p class="text-xs text-slate-400">Click any shop to inspect manager details, coverage areas &amp; email, or manage status.</p>
         </div>
         <button onclick="loadAllTenants()"
           class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
@@ -343,6 +408,7 @@
 
     let currentSuperAdmin = null;
     let allTenants = [];
+    let allStaffProfiles = [];
 
     function showSuperToast(msg) {
       const el = document.getElementById('superToast');
@@ -450,7 +516,7 @@
     }
 
     // =========================================================================
-    // 2. STRICT SINGLE-OWNER AUTH (NO SELF-REGISTRATION / NO AUTO-CREATE)
+    // 2. STRICT SINGLE-OWNER AUTH
     // =========================================================================
     async function signInSuperAdminWithGoogle() {
       if (typeof supabaseClient === 'undefined' || !supabaseClient) {
@@ -537,7 +603,6 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && ['superadmin', 'super_admin'].includes(parsed.role) && parsed.id) {
-            // Re-verify against Supabase on every load so revoked sessions cannot stay logged in
             const { data: freshProfile } = await supabaseClient
               .from('profiles')
               .select('*')
@@ -579,20 +644,21 @@
     }
 
     // =========================================================================
-    // 3. LOAD SHOPS, ONBOARD NEW SHOP, TOGGLE STATUS & DELETE SHOPS
+    // 3. LOAD SHOPS & STAFF, SHOP DETAILS MODAL, ONBOARD, TOGGLE & VERIFIED DELETE
     // =========================================================================
     async function loadAllTenants() {
-      const { data, error } = await supabaseClient
-        .from('tenants')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const [tenantsRes, profilesRes] = await Promise.all([
+        supabaseClient.from('tenants').select('*').order('created_at', { ascending: false }),
+        supabaseClient.from('profiles').select('*')
+      ]);
 
-      if (error) {
-        alert('❌ Failed to load gas shops: ' + error.message);
+      if (tenantsRes.error) {
+        alert('❌ Failed to load gas shops: ' + tenantsRes.error.message);
         return;
       }
 
-      allTenants = data || [];
+      allTenants = tenantsRes.data || [];
+      allStaffProfiles = profilesRes.data || [];
       updateSuperKpis();
       renderShopsList();
     }
@@ -612,6 +678,18 @@
       document.getElementById('kpiMonthlyRevenue').textContent = `KES ${monthlyRev.toLocaleString()}`;
     }
 
+    function getShopWhatsApp(shop) {
+      return shop.whatsapp_number || shop.whatsapp || shop.phone || shop.contact_phone || 'Not set';
+    }
+
+    function getShopEstates(shop) {
+      return shop.delivery_estates || shop.coverage_areas || shop.estates || shop.location || 'General Coverage';
+    }
+
+    function getShopMpesa(shop) {
+      return shop.mpesa_till || shop.till_number || shop.paybill || 'Not set';
+    }
+
     function renderShopsList() {
       const container = document.getElementById('shopsList');
       if (!container) return;
@@ -624,13 +702,21 @@
       container.innerHTML = allTenants.map(shop => {
         const isActive = Boolean(shop.is_active ?? true);
         const plan = String(shop.subscription_plan || shop.plan || 'starter').toUpperCase();
-        const whatsapp = shop.whatsapp_number || shop.phone || 'No WhatsApp';
-        const estates = shop.delivery_estates || shop.coverage_areas || 'General Coverage';
+        const whatsapp = getShopWhatsApp(shop);
+        const estates = getShopEstates(shop);
         const safeName = (shop.name || 'Shop').replace(/'/g, "\\'");
 
+        // Find primary manager for quick preview on the card
+        const staff = allStaffProfiles.filter(p => String(p.tenant_id) === String(shop.id));
+        const manager = staff.find(p => ['manager', 'admin'].includes(String(p.role).toLowerCase())) || staff[0];
+        const managerSummary = manager
+          ? `👤 ${manager.full_name || 'Manager'} (${manager.phone || 'No phone'})`
+          : '👤 No manager linked';
+
         return `
-          <div class="border ${isActive ? 'border-slate-800 bg-slate-950/60' : 'border-rose-900/50 bg-rose-950/10'} rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="space-y-1">
+          <div onclick="openShopDetailsModal('${shop.id}')"
+            class="cursor-pointer border ${isActive ? 'border-slate-800 hover:border-orange-500/50 bg-slate-950/60' : 'border-rose-900/50 hover:border-rose-500/60 bg-rose-950/10'} rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition">
+            <div class="space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-base font-extrabold text-white">${shop.name}</span>
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-400">/${shop.slug || ''}</span>
@@ -641,10 +727,17 @@
                   ${plan}
                 </span>
               </div>
-              <div class="text-xs text-slate-400">📱 WhatsApp: ${whatsapp} • 📍 ${estates}</div>
+              <div class="text-xs text-slate-400">
+                ${managerSummary} • 📱 ${whatsapp} • 📍 ${estates}
+              </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex flex-wrap items-center gap-2 shrink-0" onclick="event.stopPropagation()">
+              <button onclick="openShopDetailsModal('${shop.id}')"
+                class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
+                👁️ Details
+              </button>
+
               <button onclick="toggleTenantActive('${shop.id}', ${!isActive})"
                 class="text-xs font-extrabold px-3.5 py-2 rounded-xl transition ${isActive ? 'bg-amber-950/80 text-amber-300 border border-amber-800/70 hover:bg-amber-900' : 'bg-emerald-600 text-white hover:bg-emerald-500'}">
                 ${isActive ? 'Pause / Deactivate' : 'Activate Shop'}
@@ -658,6 +751,85 @@
           </div>
         `;
       }).join('');
+    }
+
+    async function openShopDetailsModal(tenantId) {
+      const shop = allTenants.find(t => String(t.id) === String(tenantId));
+      if (!shop) return;
+
+      const isActive = Boolean(shop.is_active ?? true);
+      document.getElementById('detailShopTitle').textContent = shop.name || 'Gas Shop';
+      document.getElementById('detailShopSlug').textContent = `Storefront Link: index.html?shop=${shop.slug || ''}`;
+
+      const statusBadge = document.getElementById('detailShopStatus');
+      statusBadge.textContent = isActive ? 'Active' : 'Inactive / Suspended';
+      statusBadge.className = `text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
+        isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
+      }`;
+
+      document.getElementById('detailWhatsapp').textContent = getShopWhatsApp(shop);
+      document.getElementById('detailMpesa').textContent = getShopMpesa(shop);
+      document.getElementById('detailEstates').textContent = getShopEstates(shop);
+      document.getElementById('detailPlan').textContent =
+        String(shop.subscription_plan || shop.plan || 'starter').toUpperCase();
+      document.getElementById('detailCreated').textContent = shop.created_at
+        ? new Date(shop.created_at).toLocaleDateString('en-KE', { year: 'numeric', month: 'short', day: 'numeric' })
+        : '—';
+
+      document.getElementById('detailStorefrontLink').href = `index.html?shop=${encodeURIComponent(shop.slug || '')}`;
+
+      const staffListEl = document.getElementById('detailStaffList');
+      const staffCountEl = document.getElementById('detailStaffCount');
+      staffListEl.innerHTML = `<div class="text-xs text-slate-500 py-2">Fetching linked manager &amp; staff...</div>`;
+
+      const modal = document.getElementById('shopDetailsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      // Fetch fresh staff profiles for this tenant
+      const { data: staff, error } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('tenant_id', tenantId)
+        .order('created_at', { ascending: true });
+
+      if (error || !staff || staff.length === 0) {
+        staffCountEl.textContent = '0 staff';
+        staffListEl.innerHTML = `<div class="text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded-xl p-3">No manager or rider profile linked to this shop yet.</div>`;
+        return;
+      }
+
+      staffCountEl.textContent = `${staff.length} ${staff.length === 1 ? 'person' : 'people'}`;
+      staffListEl.innerHTML = staff.map(person => {
+        const roleLabel = String(person.role || 'staff').toUpperCase();
+        const isMgr = ['manager', 'admin'].includes(String(person.role).toLowerCase());
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold text-white">${person.full_name || 'Unnamed Staff'}</span>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${isMgr ? 'bg-amber-500/20 text-amber-400' : 'bg-blue-500/20 text-blue-300'}">
+                  ${roleLabel}
+                </span>
+              </div>
+              <div class="text-xs text-slate-400">
+                📞 Phone: <span class="text-slate-200 font-semibold">${person.phone || 'Not set'}</span>
+                • ✉️ Email: <span class="text-slate-200 font-semibold">${person.email || 'Not set'}</span>
+              </div>
+            </div>
+            <div class="text-xs font-bold text-slate-400 shrink-0">
+              🔑 PIN: <span class="text-amber-400">${person.pin || '1234'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function closeShopDetailsModal() {
+      const modal = document.getElementById('shopDetailsModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
     async function onboardNewGasShop(e) {
@@ -732,13 +904,14 @@
     }
 
     async function toggleTenantActive(tenantId, nextState) {
-      const { error } = await supabaseClient
+      const { data, error } = await supabaseClient
         .from('tenants')
         .update({ is_active: nextState })
-        .eq('id', tenantId);
+        .eq('id', tenantId)
+        .select();
 
-      if (error) {
-        alert('❌ Failed to update shop status: ' + error.message);
+      if (error || !data || data.length === 0) {
+        alert('❌ Failed to update shop status (check Supabase UPDATE policy on tenants): ' + (error?.message || 'No rows updated'));
         return;
       }
 
@@ -760,19 +933,35 @@
       }
 
       try {
+        // Delete child records first to satisfy foreign key constraints
         await supabaseClient.from('orders').delete().eq('tenant_id', tenantId);
         await supabaseClient.from('inventory').delete().eq('tenant_id', tenantId);
         await supabaseClient.from('profiles').delete().eq('tenant_id', tenantId);
 
-        const { error } = await supabaseClient
+        // Verify the tenant row was actually removed using .select()
+        const { data: deletedRows, error } = await supabaseClient
           .from('tenants')
           .delete()
-          .eq('id', tenantId);
+          .eq('id', tenantId)
+          .select();
 
         if (error) throw error;
 
-        showSuperToast(`🗑️ Deleted "${shopName}" and cleaned up linked records.`);
-        await loadAllTenants();
+        if (!deletedRows || deletedRows.length === 0) {
+          alert(
+            '⚠️ Supabase blocked deletion of this shop (Row-Level Security policy missing).\n\n' +
+            'Run: CREATE POLICY "Allow delete tenants" ON tenants FOR DELETE USING (true); in Supabase SQL Editor, then click Delete again.'
+          );
+          return;
+        }
+
+        // Remove immediately from local state & re-render
+        allTenants = allTenants.filter(t => String(t.id) !== String(tenantId));
+        allStaffProfiles = allStaffProfiles.filter(p => String(p.tenant_id) !== String(tenantId));
+        updateSuperKpis();
+        renderShopsList();
+
+        showSuperToast(`🗑️ Permanently deleted "${shopName}".`);
       } catch (err) {
         alert('❌ Failed to delete shop: ' + err.message);
       }
