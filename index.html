@@ -269,6 +269,7 @@
             </div>
         </div>
     </div>
+
 <!-- Sign In / Sign Up Modal -->
     <div id="auth-modal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl relative">
@@ -339,8 +340,46 @@
             </form>
         </div>
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="db.js"></script>
+    <script>
+      async function checkTenantActiveStatus(slugOrName) {
+        if (!slugOrName || typeof supabaseClient === 'undefined' || !supabaseClient) return;
+        const clean = String(slugOrName).trim();
+        const { data: tenant } = await supabaseClient
+          .from('tenants')
+          .select('name, slug, is_active')
+          .or(`slug.ilike.${clean},name.ilike.${clean}`)
+          .maybeSingle();
+
+        if (tenant && tenant.is_active === false) {
+          document.body.innerHTML = `
+            <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#020617;color:#f8fafc;font-family:sans-serif;padding:24px;text-align:center;">
+              <div style="max-width:420px;background:#0f172a;border:1px solid #1e293b;border-radius:20px;padding:32px;">
+                <div style="font-size:40px;margin-bottom:12px;">⏸️</div>
+                <h1 style="font-size:20px;font-weight:800;margin-bottom:8px;">${tenant.name} is Temporarily Offline</h1>
+                <p style="font-size:13px;color:#94a3b8;line-height:1.5;">
+                  Online ordering for this gas depot is currently paused. Please check back later or contact the station directly.
+                </p>
+              </div>
+            </div>
+          `;
+          return;
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const params = new URLSearchParams(window.location.search);
+        const shopSlug = params.get('shop') || params.get('branch');
+        if (shopSlug) checkTenantActiveStatus(shopSlug);
+
+        const stationSelect = document.getElementById('station-select');
+        if (stationSelect) {
+          stationSelect.addEventListener('change', (e) => checkTenantActiveStatus(e.target.value));
+        }
+      });
+    </script>
     <script src="script.js"></script>
 </body>
 </html>
