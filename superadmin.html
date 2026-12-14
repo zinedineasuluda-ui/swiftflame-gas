@@ -477,11 +477,6 @@
       const newPin = document.getElementById('newSuperPinInput').value.trim();
       const confirmPin = document.getElementById('confirmSuperPinInput').value.trim();
 
-      const storedPin = String(currentSuperAdmin.pin || currentSuperAdmin.password_hash || currentSuperAdmin.password || '');
-      if (currentPin !== storedPin) {
-        alert('❌ Current PIN / Password is incorrect.');
-        return;
-      }
       if (newPin !== confirmPin) {
         alert('❌ New PIN and Confirm PIN do not match.');
         return;
@@ -492,23 +487,23 @@
       btn.textContent = 'Saving...';
 
       try {
-        const { error } = await supabaseClient
-          .from('profiles')
-          .update({ phone: newPhone, pin: newPin, password_hash: newPin })
-          .eq('id', currentSuperAdmin.id);
+        const { error } = await supabaseClient.rpc('update_owner_credentials', {
+          p_owner_id: currentSuperAdmin.id,
+          p_new_phone: newPhone,
+          p_current_pin: currentPin,
+          p_new_pin: newPin
+        });
 
         if (error) throw error;
 
         currentSuperAdmin.phone = newPhone;
-        currentSuperAdmin.pin = newPin;
-        currentSuperAdmin.password_hash = newPin;
         localStorage.setItem('swiftflame_current_user', JSON.stringify(currentSuperAdmin));
         document.getElementById('superAdminSubtitle').textContent =
           `Owner Console • ${currentSuperAdmin.full_name || newPhone}`;
         closeSuperSettingsModal();
-        showSuperToast('✅ Owner phone & PIN/password updated!');
+        showSuperToast('✅ Owner phone & PIN securely updated!');
       } catch (err) {
-        alert('❌ Failed to update settings: ' + err.message);
+        alert('❌ ' + err.message);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Save Changes';
@@ -541,22 +536,14 @@
       btn.textContent = 'Verifying Owner...';
 
       try {
-        const { data: profile, error } = await supabaseClient
-          .from('profiles')
-          .select('*')
-          .eq('phone', phone)
-          .in('role', ['superadmin', 'super_admin'])
-          .eq('is_approved', true)
-          .maybeSingle();
+        const { data: profile, error } = await supabaseClient.rpc('verify_staff_login', {
+          p_phone: phone,
+          p_pin: enteredPin,
+          p_roles: ['superadmin', 'super_admin']
+        });
 
         if (error || !profile) {
-          alert('⛔ Access Denied: Unauthorized phone number.');
-          return;
-        }
-
-        const validPin = String(profile.pin || profile.password_hash || profile.password || '');
-        if (!validPin || enteredPin !== validPin) {
-          alert('⛔ Access Denied: Incorrect Security PIN / Password.');
+          alert('⛔ Access Denied: Invalid owner phone number or PIN.');
           return;
         }
 
