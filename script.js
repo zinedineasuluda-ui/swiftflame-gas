@@ -51,6 +51,23 @@ const brandCatalogMap = {
     ]
 };
 
+function renderBranchOfflineScreen(branchName) {
+    document.body.innerHTML = `
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#020617;color:#f8fafc;font-family:sans-serif;padding:24px;text-align:center;">
+        <div style="max-width:420px;background:#0f172a;border:1px solid #1e293b;border-radius:20px;padding:32px;">
+          <div style="font-size:40px;margin-bottom:12px;">⏸️</div>
+          <h1 style="font-size:20px;font-weight:800;margin-bottom:8px;">${branchName} is Temporarily Offline</h1>
+          <p style="font-size:13px;color:#94a3b8;line-height:1.5;margin-bottom:18px;">
+            Online ordering for this gas depot is currently paused. Please check back later or contact the station directly.
+          </p>
+          <a href="index.html" style="display:inline-block;background:#ea580c;color:#ffffff;font-weight:700;font-size:13px;padding:10px 18px;border-radius:10px;text-decoration:none;">
+            View Active Depots
+          </a>
+        </div>
+      </div>
+    `;
+}
+
 function getBranchCatalogForBrand(brand) {
     const baseItems = brandCatalogMap[brand] || brandCatalogMap['TotalEnergies'] || [];
     const activeStation = Array.isArray(stations)
@@ -93,6 +110,23 @@ async function initStorefront() {
     try {
         if (typeof SwiftFlameDB === 'undefined') return;
 
+        // Check if URL explicitly requested a paused/inactive shop (?shop=slug or ?station=slug)
+        const params = new URLSearchParams(window.location.search);
+        const requestedSlug = (params.get('shop') || params.get('station') || '').trim().toLowerCase();
+
+        if (requestedSlug && typeof supabaseClient !== 'undefined') {
+            const { data: requestedTenant } = await supabaseClient
+                .from('tenants')
+                .select('name, slug, is_active')
+                .ilike('slug', requestedSlug)
+                .maybeSingle();
+
+            if (requestedTenant && requestedTenant.is_active === false) {
+                renderBranchOfflineScreen(requestedTenant.name);
+                return;
+            }
+        }
+
         const activeTenants = await SwiftFlameDB.getTenants(true);
         stations = {};
 
@@ -101,6 +135,7 @@ async function initStorefront() {
                 id: t.id,
                 slug: t.slug,
                 name: t.name,
+                isActive: t.is_active !== false,
                 whatsapp: t.whatsapp || '254700123456',
                 hotline: t.hotline || '0700 123 456',
                 mpesaType: t.mpesa_type || 'Buy Goods Till',
@@ -121,8 +156,7 @@ async function initStorefront() {
                 if (el) el.innerHTML = optionsHtml;
             });
 
-            const urlSlug = new URLSearchParams(window.location.search).get('station');
-            const initialSlug = (urlSlug && stations[urlSlug]) ? urlSlug : activeTenants[0].slug;
+            const initialSlug = (requestedSlug && stations[requestedSlug]) ? requestedSlug : activeTenants[0].slug;
             changeStation(initialSlug);
         }
     } catch (err) {
@@ -132,8 +166,14 @@ async function initStorefront() {
 
 function changeStation(slug) {
     if (!stations[slug]) return;
-    activeBranchSlug = slug;
     const s = stations[slug];
+
+    if (s.isActive === false) {
+        renderBranchOfflineScreen(s.name);
+        return;
+    }
+
+    activeBranchSlug = slug;
 
     const selectEl = document.getElementById('station-select');
     if (selectEl) selectEl.value = slug;
@@ -485,7 +525,7 @@ function resetTracker() {
 }
 
 // ============================================================================
-// 5. SIGN IN / SIGN UP MODAL (#auth-modal)
+// 5. SIGN IN / SIGN UP MODAL (#auth-modal) — SERVER-SIDE HASHED LOGIN
 // ============================================================================
 function openAuthModal() {
     const modal = document.getElementById('auth-modal');
@@ -526,7 +566,7 @@ function switchAuthTab(tab) {
 
 function toggleBranchField() {
     const role = document.getElementById('reg-role') ? document.getElementById('reg-role').value : 'customer';
-    const branchWrapper = document.getElementById('reg-branch-wrapper') || document.getElementById('branch-field');
+    const branchWrapper = document.getElementById('reg-branch-wrap') || document.getElementById('reg-branch-wrapper') || document.getElementById('branch-field');
     if (branchWrapper) {
         branchWrapper.classList.toggle('hidden', role === 'customer');
     }
@@ -535,7 +575,7 @@ function toggleBranchField() {
 function updateAuthUI() {
     const authBtn = document.getElementById('auth-nav-btn');
     if (currentUser && authBtn) {
-        authBtn.innerText = '👤 ' + currentUser.full_name + ' (Sign Out)';
+        authBtn.innerText = '👤 ' + (currentUser.full_name || currentUser.name || 'Account') + ' (Sign Out)';
         authBtn.onclick = logoutUser;
     }
 }
@@ -548,25 +588,44 @@ async function handleSignIn(e) {
     if (!identifier || !password) return alert('Enter your phone number and password.');
 
     try {
-        const user = await SwiftFlameDB.loginUser(identifier, password);
-        if (!user) return alert('Invalid phone number or password.');
+        // Verify against server-side bcrypt hashed PIN/password via verify_staff_login RPC
+        const { data: user, error } = await supabaseClient.rpc('verify_staff_login', {
+            p_phone: identifier,
+            p_pin: password,
+            p_roles: ['customer', 'rider', 'manager', 'admin', 'superadmin', 'super_admin']
+        });
 
-        if (user.tenants && user.tenants.is_active === false) {
-            return alert('Subscription Suspended: ' + user.tenants.name + ' is inactive.');
+        if (error || !user) {
+            return alert('⛔ Invalid phone number, password, or account pending approval.');
         }
-        if (user.role === 'rider' && !user.is_approved) {
-            return alert('Pending Approval: Ask your Station Manager to approve your rider account in admin.html first.');
+
+        // Check if staff member's assigned station is active
+        if (user.tenant_id) {
+            const { data: tenant } = await supabaseClient
+                .from('tenants')
+                .select('name, is_active')
+                .eq('id', user.tenant_id)
+                .maybeSingle();
+
+            if (tenant && tenant.is_active === false) {
+                return alert('⏸️ Subscription Suspended: ' + tenant.name + ' is currently inactive.');
+            }
         }
 
         localStorage.setItem('swiftflame_current_user', JSON.stringify(user));
         currentUser = user;
 
-        if (user.role === 'manager') window.location.href = 'admin.html';
-        else if (user.role === 'rider') window.location.href = 'rider.html';
-        else {
+        const role = String(user.role || '').toLowerCase();
+        if (role === 'superadmin' || role === 'super_admin') {
+            window.location.href = 'superadmin.html';
+        } else if (role === 'manager' || role === 'admin') {
+            window.location.href = 'admin.html';
+        } else if (role === 'rider') {
+            window.location.href = 'rider.html';
+        } else {
             closeAuthModal();
             updateAuthUI();
-            alert('Welcome back, ' + user.full_name + '!');
+            alert('Welcome back, ' + (user.full_name || user.name || 'Customer') + '!');
         }
     } catch (err) {
         alert('Sign-in failed: ' + err.message);

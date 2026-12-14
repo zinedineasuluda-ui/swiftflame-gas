@@ -107,7 +107,7 @@
           <input type="password" id="adminLoginPin" required placeholder="Default: 1234"
             class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-orange-500" />
         </div>
-        <button type="submit"
+        <button type="submit" id="adminPhoneLoginBtn"
           class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition">
           Sign In with Phone &amp; PIN
         </button>
@@ -461,11 +461,6 @@
       const newPin = document.getElementById('newAdminPinInput').value.trim();
       const confirmPin = document.getElementById('confirmAdminPinInput').value.trim();
 
-      const storedPin = String(currentUser.pin || currentUser.password || '1234');
-      if (currentPin !== storedPin) {
-        alert('❌ Current PIN / Password is incorrect.');
-        return;
-      }
       if (newPin !== confirmPin) {
         alert('❌ New PIN and Confirm PIN do not match.');
         return;
@@ -476,19 +471,18 @@
       btn.textContent = 'Saving...';
 
       try {
-        const { error } = await supabaseClient
-          .from('profiles')
-          .update({ pin: newPin })
-          .eq('id', currentUser.id);
+        const { error } = await supabaseClient.rpc('update_staff_credentials', {
+          p_user_id: currentUser.id,
+          p_current_pin: currentPin,
+          p_new_pin: newPin
+        });
 
         if (error) throw error;
 
-        currentUser.pin = newPin;
-        localStorage.setItem('swiftflame_current_user', JSON.stringify(currentUser));
         closeSettingsModal();
-        showToast('✅ Security PIN / Password updated!');
+        showToast('✅ Security PIN / Password securely updated!');
       } catch (err) {
-        alert('❌ Failed to update PIN: ' + err.message);
+        alert('❌ ' + err.message);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Save New PIN';
@@ -496,7 +490,7 @@
     }
 
     // =========================================================================
-    // 3. HELPERS & AUTH CHECK
+    // 3. HELPERS & AUTH CHECK (HASHED RPC + ACTIVE BRANCH GATE)
     // =========================================================================
     function showToast(msg) {
       const el = document.getElementById('toastBanner');
@@ -537,30 +531,47 @@
       e.preventDefault();
       const phone = document.getElementById('adminLoginPhone').value.trim();
       const enteredPin = document.getElementById('adminLoginPin').value.trim();
-      if (!phone) return;
+      if (!phone || !enteredPin) return;
 
-      const { data: profile, error } = await supabaseClient
-        .from('profiles')
-        .select('*')
-        .eq('phone', phone)
-        .in('role', ['manager', 'admin'])
-        .eq('is_approved', true)
-        .maybeSingle();
+      const btn = document.getElementById('adminPhoneLoginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
 
-      if (error || !profile) {
-        alert('Access Restricted: Phone ID not found or not an approved Station Manager.');
-        return;
+      try {
+        const { data: profile, error } = await supabaseClient.rpc('verify_staff_login', {
+          p_phone: phone,
+          p_pin: enteredPin,
+          p_roles: ['manager', 'admin']
+        });
+
+        if (error || !profile) {
+          alert('⛔ Access Restricted: Invalid manager phone number, PIN, or unapproved account.');
+          return;
+        }
+
+        // Check if the station manager's branch is currently active
+        if (profile.tenant_id) {
+          const { data: tenant } = await supabaseClient
+            .from('tenants')
+            .select('is_active, name')
+            .eq('id', profile.tenant_id)
+            .maybeSingle();
+
+          if (tenant && tenant.is_active === false) {
+            alert(`⏸️ ${tenant.name} is temporarily paused by the platform owner.`);
+            return;
+          }
+        }
+
+        localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+        currentUser = profile;
+        await unlockAdminPortal();
+      } catch (err) {
+        alert('❌ Login error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In with Phone & PIN';
       }
-
-      const validPin = String(profile.pin || profile.password || '1234');
-      if (enteredPin !== validPin) {
-        alert('❌ Incorrect Security PIN / Password.');
-        return;
-      }
-
-      localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
-      currentUser = profile;
-      await unlockAdminPortal();
     }
 
     async function checkAdminSession() {
@@ -569,7 +580,7 @@
         if (session && session.user && session.user.email) {
           const { data: profile, error } = await supabaseClient
             .from('profiles')
-            .select('*')
+            .select('id, tenant_id, role, full_name, name, phone, email, bike_plate, is_approved')
             .ilike('email', session.user.email)
             .in('role', ['manager', 'admin'])
             .eq('is_approved', true)
@@ -956,7 +967,6 @@
           .in('id', expiredIds);
       }
 
-      // Also invoke server-side SQL cleanup if created
       try {
         await supabaseClient.rpc('cleanup_old_delivered_orders');
       } catch (_) {}
@@ -982,7 +992,6 @@
       const expiredIds = await purgeExpiredHistoryOrders(rawOrders);
       const validOrders = rawOrders.filter(o => !expiredIds.includes(o.id));
 
-      // Split strictly: active orders stay in Live Station Orders; delivered orders move to 30-Day History
       liveOrdersData = validOrders.filter(o => !isDeliveredStatus(o.status));
       historyOrdersData = validOrders.filter(o => isDeliveredStatus(o.status));
 
@@ -1159,7 +1168,7 @@
       if (!selectedTenantId) return;
       const { data, error } = await supabaseClient
         .from('profiles')
-        .select('*')
+        .select('id, tenant_id, role, full_name, name, phone, email, bike_plate, is_approved')
         .eq('role', 'rider')
         .eq('tenant_id', selectedTenantId);
       if (error) { console.error('Riders fetch error:', error); return; }
