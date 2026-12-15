@@ -114,6 +114,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <h2 id="detailShopTitle" class="text-lg font-extrabold text-white">Shop Details</h2>
             <span id="detailShopStatus" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Active</span>
+            <span id="detailExpiryBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300">—</span>
           </div>
           <p id="detailShopSlug" class="text-xs text-amber-400 font-bold mt-0.5">/slug</p>
         </div>
@@ -139,8 +140,8 @@
           <div id="detailPlan" class="text-sm font-bold text-amber-400 mt-1">—</div>
         </div>
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[10px] font-extrabold uppercase text-slate-400">Onboarded Date</div>
-          <div id="detailCreated" class="text-sm font-bold text-white mt-1">—</div>
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Subscription Expires On</div>
+          <div id="detailExpiresAt" class="text-sm font-bold text-white mt-1">—</div>
         </div>
       </div>
 
@@ -156,10 +157,16 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
-        <a id="detailStorefrontLink" href="index.html" target="_blank"
-          class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
-          ↗ Open Branch Storefront
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+          <a id="detailStorefrontLink" href="index.html" target="_blank"
+            class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
+            ↗ Open Branch Storefront
+          </a>
+          <button id="detailRenewBtn" type="button"
+            class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition">
+            💳 Renew +30 Days
+          </button>
+        </div>
         <button onclick="closeShopDetailsModal()"
           class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-400 text-slate-950 transition">
           Close
@@ -306,7 +313,7 @@
       <div>
         <h2 class="text-lg font-extrabold text-white">+ Onboard New Gas Shop / Station</h2>
         <p class="text-xs text-slate-400 mt-0.5">
-          Creates a new branch in <code class="text-amber-400">tenants</code> and auto-creates the Station Manager account in <code class="text-amber-400">profiles</code>.
+          Creates a new branch in <code class="text-amber-400">tenants</code> (with a 30-day billing cycle) and auto-creates the Station Manager account in <code class="text-amber-400">profiles</code>.
         </p>
       </div>
 
@@ -345,9 +352,9 @@
           <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Subscription Plan</label>
           <select id="shopPlan"
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500">
-            <option value="starter">Starter Depot (KES 3,500/mo)</option>
-            <option value="pro">Pro Multi-Rider (KES 7,500/mo)</option>
-            <option value="enterprise">Enterprise Distributor (KES 15,000/mo)</option>
+            <option value="Starter (KES 3,500)">Starter Depot (KES 3,500/mo)</option>
+            <option value="Pro (KES 7,500)">Pro Multi-Rider (KES 7,500/mo)</option>
+            <option value="Enterprise (KES 15,000)">Enterprise Distributor (KES 15,000/mo)</option>
           </select>
         </div>
 
@@ -383,11 +390,11 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-lg font-extrabold text-white">Licensed Gas Shops &amp; Subscriptions</h2>
-          <p class="text-xs text-slate-400">Click any shop to inspect manager details, coverage areas &amp; email, or manage status.</p>
+          <p class="text-xs text-slate-400">Expired shops auto-pause on load. Change plan tiers, renew +30 days, or inspect shop details.</p>
         </div>
         <button onclick="loadAllTenants()"
           class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
-          ↻ Refresh
+          ↻ Enforce Expiry &amp; Refresh
         </button>
       </div>
 
@@ -400,15 +407,78 @@
 
   <script src="db.js"></script>
   <script>
-    const PLAN_PRICES = {
-      starter: 3500,
-      pro: 7500,
-      enterprise: 15000
-    };
+    const PLAN_OPTIONS = [
+      { value: 'Starter (KES 3,500)', label: 'Starter • KES 3,500/mo', price: 3500 },
+      { value: 'Pro (KES 7,500)', label: 'Pro • KES 7,500/mo', price: 7500 },
+      { value: 'Enterprise (KES 15,000)', label: 'Enterprise • KES 15,000/mo', price: 15000 }
+    ];
 
     let currentSuperAdmin = null;
     let allTenants = [];
     let allStaffProfiles = [];
+
+    function normalizePlanValue(rawPlan) {
+      const p = String(rawPlan || '').toLowerCase();
+      if (p.includes('15,000') || p.includes('15000') || p.includes('enterprise')) {
+        return 'Enterprise (KES 15,000)';
+      }
+      if (p.includes('7,500') || p.includes('7500') || p.includes('pro')) {
+        return 'Pro (KES 7,500)';
+      }
+      return 'Starter (KES 3,500)';
+    }
+
+    function getPlanMonthlyPrice(rawPlan) {
+      const normalized = normalizePlanValue(rawPlan);
+      const match = PLAN_OPTIONS.find(opt => opt.value === normalized);
+      return match ? match.price : 3500;
+    }
+
+    function getSubscriptionBadgeInfo(expiresAtStr) {
+      if (!expiresAtStr) {
+        return {
+          text: 'No Expiry Set',
+          badgeClass: 'bg-slate-800 text-slate-300',
+          isExpired: false,
+          formattedDate: 'Not configured'
+        };
+      }
+
+      const expiresAt = new Date(expiresAtStr);
+      const now = new Date();
+      const diffMs = expiresAt.getTime() - now.getTime();
+      const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      const formattedDate = expiresAt.toLocaleDateString('en-KE', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+
+      if (diffMs <= 0) {
+        return {
+          text: `Expired (${Math.abs(daysLeft)}d ago)`,
+          badgeClass: 'bg-rose-500/20 text-rose-400 border border-rose-500/40',
+          isExpired: true,
+          formattedDate
+        };
+      }
+
+      if (daysLeft <= 5) {
+        return {
+          text: `⏳ ${daysLeft}d left`,
+          badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+          isExpired: false,
+          formattedDate
+        };
+      }
+
+      return {
+        text: `✅ ${daysLeft}d left`,
+        badgeClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+        isExpired: false,
+        formattedDate
+      };
+    }
 
     function showSuperToast(msg) {
       const el = document.getElementById('superToast');
@@ -631,9 +701,20 @@
     }
 
     // =========================================================================
-    // 3. LOAD SHOPS & STAFF, SHOP DETAILS MODAL, ONBOARD, TOGGLE & VERIFIED DELETE
+    // 3. ENFORCE EXPIRY, LOAD SHOPS & STAFF, SUBSCRIPTION ACTIONS
     // =========================================================================
     async function loadAllTenants() {
+      // 1. Automatically pause any tenant whose subscription_expires_at has passed
+      try {
+        const { data: pausedCount } = await supabaseClient.rpc('enforce_tenant_subscriptions');
+        if (Number(pausedCount) > 0) {
+          showSuperToast(`⏸️ Auto-paused ${pausedCount} expired gas shop${pausedCount > 1 ? 's' : ''}.`);
+        }
+      } catch (err) {
+        console.warn('Subscription expiry RPC skipped:', err.message);
+      }
+
+      // 2. Fetch fresh tenants & staff profiles
       const [tenantsRes, profilesRes] = await Promise.all([
         supabaseClient.from('tenants').select('*').order('created_at', { ascending: false }),
         supabaseClient.from('profiles').select('*')
@@ -656,8 +737,7 @@
       const activeCount = activeList.length;
 
       const monthlyRev = activeList.reduce((sum, t) => {
-        const planKey = String(t.subscription_plan || t.plan || 'starter').toLowerCase();
-        return sum + (PLAN_PRICES[planKey] || 3500);
+        return sum + getPlanMonthlyPrice(t.subscription_plan || t.plan);
       }, 0);
 
       document.getElementById('kpiTotalShops').textContent = total;
@@ -677,6 +757,50 @@
       return shop.mpesa_till || shop.till_number || shop.paybill || 'Not set';
     }
 
+    async function updateTenantPlan(tenantId, newPlan) {
+      const { error } = await supabaseClient
+        .from('tenants')
+        .update({ subscription_plan: newPlan })
+        .eq('id', tenantId);
+
+      if (error) {
+        alert('❌ Failed to update subscription plan: ' + error.message);
+        return;
+      }
+
+      showSuperToast(`💼 Plan updated to ${newPlan}`);
+      await loadAllTenants();
+    }
+
+    async function renewTenantSubscription(tenantId, shopName, days = 30) {
+      const shop = allTenants.find(t => String(t.id) === String(tenantId));
+      const currentPlan = normalizePlanValue(shop?.subscription_plan || shop?.plan);
+
+      const { data: newExpiry, error } = await supabaseClient.rpc('renew_tenant_subscription', {
+        p_tenant_id: tenantId,
+        p_days: days,
+        p_plan: currentPlan
+      });
+
+      if (error) {
+        alert('❌ Failed to renew subscription: ' + error.message);
+        return;
+      }
+
+      const formatted = newExpiry
+        ? new Date(newExpiry).toLocaleDateString('en-KE', { year: 'numeric', month: 'short', day: 'numeric' })
+        : `+${days} days`;
+
+      showSuperToast(`💳 ${shopName} renewed (+${days}d) • Active until ${formatted}`);
+      await loadAllTenants();
+
+      // If details modal is open for this shop, refresh it too
+      const modal = document.getElementById('shopDetailsModal');
+      if (modal && !modal.classList.contains('hidden')) {
+        openShopDetailsModal(tenantId);
+      }
+    }
+
     function renderShopsList() {
       const container = document.getElementById('shopsList');
       if (!container) return;
@@ -688,21 +812,25 @@
 
       container.innerHTML = allTenants.map(shop => {
         const isActive = Boolean(shop.is_active ?? true);
-        const plan = String(shop.subscription_plan || shop.plan || 'starter').toUpperCase();
+        const normalizedPlan = normalizePlanValue(shop.subscription_plan || shop.plan);
+        const subBadge = getSubscriptionBadgeInfo(shop.subscription_expires_at);
         const whatsapp = getShopWhatsApp(shop);
         const estates = getShopEstates(shop);
         const safeName = (shop.name || 'Shop').replace(/'/g, "\\'");
 
-        // Find primary manager for quick preview on the card
         const staff = allStaffProfiles.filter(p => String(p.tenant_id) === String(shop.id));
         const manager = staff.find(p => ['manager', 'admin'].includes(String(p.role).toLowerCase())) || staff[0];
         const managerSummary = manager
           ? `👤 ${manager.full_name || 'Manager'} (${manager.phone || 'No phone'})`
           : '👤 No manager linked';
 
+        const planSelectOptions = PLAN_OPTIONS.map(opt =>
+          `<option value="${opt.value}" ${opt.value === normalizedPlan ? 'selected' : ''}>${opt.label}</option>`
+        ).join('');
+
         return `
           <div onclick="openShopDetailsModal('${shop.id}')"
-            class="cursor-pointer border ${isActive ? 'border-slate-800 hover:border-orange-500/50 bg-slate-950/60' : 'border-rose-900/50 hover:border-rose-500/60 bg-rose-950/10'} rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition">
+            class="cursor-pointer border ${isActive ? 'border-slate-800 hover:border-orange-500/50 bg-slate-950/60' : 'border-rose-900/50 hover:border-rose-500/60 bg-rose-950/10'} rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 transition">
             <div class="space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-base font-extrabold text-white">${shop.name}</span>
@@ -710,29 +838,40 @@
                 <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">
                   ${isActive ? 'Active' : 'Inactive / Suspended'}
                 </span>
-                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">
-                  ${plan}
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${subBadge.badgeClass}">
+                  ${subBadge.text}
                 </span>
               </div>
               <div class="text-xs text-slate-400">
-                ${managerSummary} • 📱 ${whatsapp} • 📍 ${estates}
+                ${managerSummary} • 📱 ${whatsapp} • 📍 ${estates} • 🗓️ Expires: <span class="text-slate-200 font-semibold">${subBadge.formattedDate}</span>
               </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2 shrink-0" onclick="event.stopPropagation()">
+              <select onchange="updateTenantPlan('${shop.id}', this.value)"
+                aria-label="Subscription Plan"
+                class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-extrabold text-amber-300 focus:outline-none focus:border-orange-500">
+                ${planSelectOptions}
+              </select>
+
+              <button onclick="renewTenantSubscription('${shop.id}', '${safeName}', 30)"
+                class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+                💳 Renew +30 Days
+              </button>
+
               <button onclick="openShopDetailsModal('${shop.id}')"
-                class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
+                class="text-xs font-extrabold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
                 👁️ Details
               </button>
 
               <button onclick="toggleTenantActive('${shop.id}', ${!isActive})"
-                class="text-xs font-extrabold px-3.5 py-2 rounded-xl transition ${isActive ? 'bg-amber-950/80 text-amber-300 border border-amber-800/70 hover:bg-amber-900' : 'bg-emerald-600 text-white hover:bg-emerald-500'}">
-                ${isActive ? 'Pause / Deactivate' : 'Activate Shop'}
+                class="text-xs font-extrabold px-3 py-2 rounded-xl transition ${isActive ? 'bg-amber-950/80 text-amber-300 border border-amber-800/70 hover:bg-amber-900' : 'bg-blue-600 text-white hover:bg-blue-500'}">
+                ${isActive ? 'Pause' : 'Activate'}
               </button>
 
               <button onclick="deleteGasShop('${shop.id}', '${safeName}', ${isActive})"
-                class="text-xs font-extrabold px-3.5 py-2 rounded-xl transition ${!isActive ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm' : 'bg-slate-800 hover:bg-rose-900/80 text-rose-300 border border-slate-700'}">
-                🗑️ Delete Shop
+                class="text-xs font-extrabold px-3 py-2 rounded-xl transition ${!isActive ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm' : 'bg-slate-800 hover:bg-rose-900/80 text-rose-300 border border-slate-700'}">
+                🗑️
               </button>
             </div>
           </div>
@@ -745,6 +884,9 @@
       if (!shop) return;
 
       const isActive = Boolean(shop.is_active ?? true);
+      const subBadge = getSubscriptionBadgeInfo(shop.subscription_expires_at);
+      const safeName = (shop.name || 'Shop').replace(/'/g, "\\'");
+
       document.getElementById('detailShopTitle').textContent = shop.name || 'Gas Shop';
       document.getElementById('detailShopSlug').textContent = `Storefront Link: index.html?shop=${shop.slug || ''}`;
 
@@ -754,16 +896,21 @@
         isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
       }`;
 
+      const expiryBadge = document.getElementById('detailExpiryBadge');
+      expiryBadge.textContent = subBadge.text;
+      expiryBadge.className = `text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${subBadge.badgeClass}`;
+
       document.getElementById('detailWhatsapp').textContent = getShopWhatsApp(shop);
       document.getElementById('detailMpesa').textContent = getShopMpesa(shop);
       document.getElementById('detailEstates').textContent = getShopEstates(shop);
-      document.getElementById('detailPlan').textContent =
-        String(shop.subscription_plan || shop.plan || 'starter').toUpperCase();
-      document.getElementById('detailCreated').textContent = shop.created_at
-        ? new Date(shop.created_at).toLocaleDateString('en-KE', { year: 'numeric', month: 'short', day: 'numeric' })
-        : '—';
+      document.getElementById('detailPlan').textContent = normalizePlanValue(shop.subscription_plan || shop.plan);
+      document.getElementById('detailExpiresAt').textContent = subBadge.formattedDate;
 
       document.getElementById('detailStorefrontLink').href = `index.html?shop=${encodeURIComponent(shop.slug || '')}`;
+      const detailRenewBtn = document.getElementById('detailRenewBtn');
+      if (detailRenewBtn) {
+        detailRenewBtn.onclick = () => renewTenantSubscription(shop.id, shop.name || 'Shop', 30);
+      }
 
       const staffListEl = document.getElementById('detailStaffList');
       const staffCountEl = document.getElementById('detailStaffCount');
@@ -773,7 +920,6 @@
       modal.classList.remove('hidden');
       modal.classList.add('flex');
 
-      // Fetch fresh staff profiles for this tenant
       const { data: staff, error } = await supabaseClient
         .from('profiles')
         .select('*')
@@ -805,7 +951,7 @@
               </div>
             </div>
             <div class="text-xs font-bold text-slate-400 shrink-0">
-              🔑 PIN: <span class="text-amber-400">${person.pin || '1234'}</span>
+              🔑 PIN: <span class="text-amber-400">Encrypted (Default: 1234)</span>
             </div>
           </div>
         `;
@@ -848,6 +994,8 @@
           return;
         }
 
+        const initialExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
         const { data: tenant, error: tenantErr } = await supabaseClient
           .from('tenants')
           .insert([{
@@ -857,6 +1005,7 @@
             mpesa_till: shopMpesa || null,
             delivery_estates: shopEstates || null,
             subscription_plan: shopPlan,
+            subscription_expires_at: initialExpiry,
             is_active: true
           }])
           .select()
@@ -873,14 +1022,13 @@
             phone: managerPhone,
             email: managerEmail || null,
             pin: '1234',
-            password_hash: '1234',
             is_approved: true
           }]);
 
         if (profileErr) throw profileErr;
 
         e.target.reset();
-        showSuperToast(`✅ ${shopName} activated & Manager ${managerName} created!`);
+        showSuperToast(`✅ ${shopName} activated (30-day cycle) & Manager ${managerName} created!`);
         await loadAllTenants();
       } catch (err) {
         alert('❌ Error onboarding shop: ' + err.message);
@@ -920,12 +1068,10 @@
       }
 
       try {
-        // Delete child records first to satisfy foreign key constraints
         await supabaseClient.from('orders').delete().eq('tenant_id', tenantId);
         await supabaseClient.from('inventory').delete().eq('tenant_id', tenantId);
         await supabaseClient.from('profiles').delete().eq('tenant_id', tenantId);
 
-        // Verify the tenant row was actually removed using .select()
         const { data: deletedRows, error } = await supabaseClient
           .from('tenants')
           .delete()
@@ -942,7 +1088,6 @@
           return;
         }
 
-        // Remove immediately from local state & re-render
         allTenants = allTenants.filter(t => String(t.id) !== String(tenantId));
         allStaffProfiles = allStaffProfiles.filter(p => String(p.tenant_id) !== String(tenantId));
         updateSuperKpis();

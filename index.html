@@ -16,7 +16,7 @@
         🚀 Express 30-Min Delivery • <span id="station-banner-name" class="font-semibold text-slate-200">Westlands Branch</span> • Call/WhatsApp: <span id="station-hotline" class="font-bold text-orange-400">0700 123 456</span>
     </div>
 
-<!-- Navigation -->
+    <!-- Navigation -->
     <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
         <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <!-- Left: Logo -->
@@ -64,7 +64,7 @@
                     Out of Cooking Gas? Get a Full Refill in <span class="text-orange-500">30 Minutes.</span>
                 </h1>
                 <p class="text-slate-300 text-lg mb-8">
-                    We swap all major brands (TotalEnergies, K-Gas, ProGas, Afrigas, Rubis). Pay via M-Pesa or Cash on delivery.
+                    We swap all major brands (TotalEnergies, K-Gas, ProGas, Afrigas, Rubis). Pay via M-Pesa Express or Cash on delivery.
                 </p>
                 <div class="flex flex-wrap gap-4">
                     <a href="#order" class="bg-orange-600 hover:bg-orange-500 text-white font-bold px-6 py-3.5 rounded-xl shadow-lg transition">
@@ -241,8 +241,9 @@
                 </div>
 
                 <div class="space-y-3 mb-4">
-                    <input id="cust-name" type="text" placeholder="Your Full Name" class="w-full border rounded-lg px-3 py-2 text-sm">
-                    <input id="cust-address" type="text" placeholder="Estate, Apartment & House No." class="w-full border rounded-lg px-3 py-2 text-sm">
+                    <input id="cust-name" type="text" placeholder="Your Full Name" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500">
+                    <input id="cust-phone" type="tel" placeholder="M-Pesa / Rider Phone (e.g. 0712345678)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500">
+                    <input id="cust-address" type="text" placeholder="Estate, Apartment & House No." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500">
                     
                     <!-- GPS Location Capture Button -->
                     <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
@@ -254,14 +255,15 @@
                         </p>
                     </div>
 
-                    <select id="cust-payment" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
-                        <option value="M-Pesa on Delivery">Pay via M-Pesa on Delivery</option>
-                        <option value="Cash on Delivery">Pay Cash on Delivery</option>
+                    <select id="cust-payment" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:border-orange-500">
+                        <option value="mpesa_stk">📲 M-Pesa Express (Instant STK Push)</option>
+                        <option value="M-Pesa on Delivery">📱 Pay via M-Pesa Till / Paybill on Delivery</option>
+                        <option value="Cash on Delivery">💵 Pay Cash on Delivery</option>
                     </select>
                 </div>
 
-                <button onclick="placeOrderAndTrack()" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-3.5 rounded-xl shadow transition mb-2">
-                    ✅ Confirm & Track Live Order
+                <button id="place-order-btn" onclick="placeOrderAndTrack()" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-3.5 rounded-xl shadow transition mb-2">
+                    🚀 Place Order & Track Live
                 </button>
                 <button onclick="checkoutWhatsApp()" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3.5 rounded-xl shadow transition">
                     📲 Send Order via WhatsApp
@@ -270,7 +272,7 @@
         </div>
     </div>
 
-<!-- Sign In / Sign Up Modal -->
+    <!-- Sign In / Sign Up Modal -->
     <div id="auth-modal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl relative">
             <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-900 font-bold text-lg">✕</button>

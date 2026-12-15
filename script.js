@@ -110,7 +110,6 @@ async function initStorefront() {
     try {
         if (typeof SwiftFlameDB === 'undefined') return;
 
-        // Check if URL explicitly requested a paused/inactive shop (?shop=slug or ?station=slug)
         const params = new URLSearchParams(window.location.search);
         const requestedSlug = (params.get('shop') || params.get('station') || '').trim().toLowerCase();
 
@@ -136,12 +135,14 @@ async function initStorefront() {
                 slug: t.slug,
                 name: t.name,
                 isActive: t.is_active !== false,
-                whatsapp: t.whatsapp || '254700123456',
-                hotline: t.hotline || '0700 123 456',
+                whatsapp: t.whatsapp_number || t.whatsapp || '254700123456',
+                hotline: t.hotline || t.whatsapp_number || '0700 123 456',
                 mpesaType: t.mpesa_type || 'Buy Goods Till',
-                mpesaAccount: t.mpesa_account || '8459201',
+                mpesaAccount: t.mpesa_till || t.mpesa_account || '8459201',
                 accountName: t.account_name || t.name.toUpperCase(),
-                zones: Array.isArray(t.zones) ? t.zones : ['Westlands', 'Kilimani', 'Kileleshwa', 'Lavington']
+                zones: Array.isArray(t.zones)
+                    ? t.zones
+                    : (t.delivery_estates ? t.delivery_estates.split(',').map(s => s.trim()).filter(Boolean) : ['Westlands', 'Kilimani', 'Kileleshwa', 'Lavington'])
             };
         });
 
@@ -259,7 +260,7 @@ function renderProducts() {
 }
 
 // ============================================================================
-// 3. CART DRAWER (#cart-modal), GPS PIN & CHECKOUT
+// 3. CART DRAWER (#cart-modal), GPS PIN & M-PESA STK PUSH CHECKOUT
 // ============================================================================
 function toggleCart(forceOpen) {
     const modal = document.getElementById('cart-modal');
@@ -374,6 +375,32 @@ function getCustomerLocation() {
     );
 }
 
+function subscribeToOrderLiveUpdates(orderId) {
+    if (!orderId || typeof supabaseClient === 'undefined') return;
+    if (activeOrderChannel) supabaseClient.removeChannel(activeOrderChannel);
+
+    activeOrderChannel = supabaseClient
+        .channel('live-track-' + orderId)
+        .on(
+            'postgres_changes',
+            { event: 'UPDATE', schema: 'public', table: 'orders', filter: 'id=eq.' + orderId },
+            async function (payload) {
+                const updated = payload.new || {};
+                const wasPaid = activeTrackedOrder && String(activeTrackedOrder.payment_status).toLowerCase() === 'paid';
+                const nowPaid = String(updated.payment_status).toLowerCase() === 'paid';
+
+                activeTrackedOrder = Object.assign({}, activeTrackedOrder, updated);
+                updateTrackerSteps(activeTrackedOrder);
+
+                if (!wasPaid && nowPaid) {
+                    const receiptInfo = updated.mpesa_receipt_number ? ' (Receipt: ' + updated.mpesa_receipt_number + ')' : '';
+                    alert('✅ M-Pesa Payment Confirmed!' + receiptInfo + '\nYour cylinder is now being dispatched.');
+                }
+            }
+        )
+        .subscribe();
+}
+
 async function placeOrderAndTrack() {
     if (cart.length === 0) return alert('Please add at least one cylinder to your cart first.');
 
@@ -382,16 +409,29 @@ async function placeOrderAndTrack() {
 
     const custName = document.getElementById('cust-name').value.trim() || (currentUser && currentUser.full_name) || 'Customer';
     const custAddress = document.getElementById('cust-address').value.trim();
-    const paymentMethod = document.getElementById('cust-payment').value;
-    const custPhone = (currentUser && currentUser.phone) || prompt('Enter your M-Pesa / Phone Number for delivery updates:') || '';
+    const paymentEl = document.getElementById('cust-payment');
+    const paymentMethod = paymentEl ? paymentEl.value : 'M-Pesa on Delivery';
+    const paymentLabel = paymentEl && paymentEl.selectedOptions[0] ? paymentEl.selectedOptions[0].text : paymentMethod;
+
+    const phoneInputEl = document.getElementById('cust-phone');
+    const custPhone = (phoneInputEl && phoneInputEl.value.trim()) ||
+        (currentUser && currentUser.phone) ||
+        prompt('Enter your M-Pesa Phone Number (e.g. 0712345678):') || '';
 
     if (!custAddress) return alert('Please enter your Estate, Apartment & House Number.');
-    if (!custPhone) return alert('Please enter a phone number so our rider can reach you.');
+    if (!custPhone) return alert('Please enter a phone number for M-Pesa and rider updates.');
 
+    const isStkPush = /stk|express/i.test(paymentMethod + ' ' + paymentLabel);
     const totalAmount = cart.reduce(function (sum, item) { return sum + item.price * item.qty; }, 0);
     const summary = cart.map(function (item) { return item.qty + 'x ' + item.size + ' Cylinder (' + item.brand + ' ' + item.type + ')'; }).join(', ');
     const orderId = 'SF-' + Math.floor(1000 + Math.random() * 9000);
     const mapLink = customerGpsUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(custAddress + ', Nairobi'));
+
+    const submitBtn = document.getElementById('place-order-btn');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = isStkPush ? '⏳ Sending M-Pesa PIN Prompt...' : '⏳ Placing Order...';
+    }
 
     try {
         const created = await SwiftFlameDB.createOrder({
@@ -399,27 +439,67 @@ async function placeOrderAndTrack() {
             tenant_id: station.id,
             customer_name: custName,
             customer_phone: custPhone,
-            delivery_address: custAddress + ' (' + paymentMethod + ')',
+            delivery_address: custAddress + ' (' + paymentLabel + ')',
             map_link: mapLink,
             items: cart,
             summary: summary,
             total_amount: totalAmount,
             stage: 1,
-            payment_status: 'Unpaid'
+            payment_status: isStkPush ? 'Awaiting M-Pesa PIN' : 'Unpaid'
         });
 
         cart = [];
         saveCart();
         toggleCart(false);
+
         activeTrackedOrder = created;
+        const trackInput = document.getElementById('track-input');
+        if (trackInput) trackInput.value = orderId;
         updateTrackerSteps(created);
+        subscribeToOrderLiveUpdates(orderId);
 
         const trackerSection = document.getElementById('tracker');
         if (trackerSection) trackerSection.scrollIntoView({ behavior: 'smooth' });
 
-        alert('✅ Order #' + orderId + ' Confirmed with ' + station.name + '!\n\nPay KES ' + totalAmount.toLocaleString() + ' on delivery to ' + station.accountName + ' (' + station.mpesaType + ': ' + station.mpesaAccount + ').');
+        if (isStkPush) {
+            const { data: stkResp, error: stkErr } = await supabaseClient.functions.invoke('mpesa-stk-push', {
+                body: {
+                    orderId: orderId,
+                    phone: custPhone,
+                    amount: totalAmount,
+                    accountReference: station.mpesaAccount || orderId
+                }
+            });
+
+            if (stkErr || !stkResp || !stkResp.success) {
+                const reason = (stkResp && stkResp.error) || (stkErr && stkErr.message) || 'STK Push unavailable';
+                alert(
+                    '📲 Order #' + orderId + ' Placed!\n\n' +
+                    '⚠️ M-Pesa Express prompt could not be sent (' + reason + ').\n' +
+                    'You can still pay KES ' + totalAmount.toLocaleString() + ' manually via ' +
+                    station.mpesaType + ': ' + station.mpesaAccount + ' (' + station.accountName + ').'
+                );
+            } else {
+                alert(
+                    '📲 Check your phone (' + custPhone + ')!\n\n' +
+                    'Enter your M-Pesa PIN to pay KES ' + totalAmount.toLocaleString() + ' for Order #' + orderId + '.\n' +
+                    'Your live tracker below will flip to PAID automatically once confirmed.'
+                );
+            }
+        } else {
+            alert(
+                '✅ Order #' + orderId + ' Confirmed with ' + station.name + '!\n\n' +
+                'Pay KES ' + totalAmount.toLocaleString() + ' on delivery to ' +
+                station.accountName + ' (' + station.mpesaType + ': ' + station.mpesaAccount + ').'
+            );
+        }
     } catch (err) {
         alert('❌ Failed to place order: ' + err.message);
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerText = '🚀 Place Order & Track Live';
+        }
     }
 }
 
@@ -461,24 +541,27 @@ async function lookupOrder() {
 
     activeTrackedOrder = res.data;
     updateTrackerSteps(res.data);
-
-    if (activeOrderChannel) supabaseClient.removeChannel(activeOrderChannel);
-    activeOrderChannel = supabaseClient
-        .channel('live-track-' + cleanId)
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: 'id=eq.' + cleanId }, function () {
-            lookupOrder();
-        })
-        .subscribe();
+    subscribeToOrderLiveUpdates(cleanId);
 }
 
 function updateTrackerSteps(order) {
     const stage = order.stage || 1;
+    const isPaid = String(order.payment_status || '').toLowerCase() === 'paid';
+    const receiptTag = (isPaid && order.mpesa_receipt_number) ? ' (' + order.mpesa_receipt_number + ')' : '';
+
     const titleEl = document.getElementById('track-order-title');
     const detailsEl = document.getElementById('track-order-details');
     const riderEl = document.getElementById('station-rider-info');
     const etaEl = document.getElementById('eta-display');
 
-    if (titleEl) titleEl.innerText = 'Order #' + order.id + ' • ' + order.payment_status;
+    if (titleEl) {
+        titleEl.innerHTML =
+            'Order #' + order.id + ' • ' +
+            '<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold ' +
+            (isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800') + '">' +
+            (isPaid ? '✅ PAID' + receiptTag : (order.payment_status || 'Unpaid')) +
+            '</span>';
+    }
     if (detailsEl) detailsEl.innerText = order.summary + ' • Destination: ' + order.delivery_address;
     if (riderEl) {
         riderEl.innerText = order.profiles
@@ -513,6 +596,7 @@ async function advanceStage() {
 
 function resetTracker() {
     activeTrackedOrder = null;
+    if (activeOrderChannel) supabaseClient.removeChannel(activeOrderChannel);
     const input = document.getElementById('track-input');
     if (input) input.value = '';
     updateTrackerSteps({
@@ -588,7 +672,6 @@ async function handleSignIn(e) {
     if (!identifier || !password) return alert('Enter your phone number and password.');
 
     try {
-        // Verify against server-side bcrypt hashed PIN/password via verify_staff_login RPC
         const { data: user, error } = await supabaseClient.rpc('verify_staff_login', {
             p_phone: identifier,
             p_pin: password,
@@ -599,7 +682,6 @@ async function handleSignIn(e) {
             return alert('⛔ Invalid phone number, password, or account pending approval.');
         }
 
-        // Check if staff member's assigned station is active
         if (user.tenant_id) {
             const { data: tenant } = await supabaseClient
                 .from('tenants')
