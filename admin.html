@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SwiftFlame Dispatch — Station Manager & Rider Portal</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#f97316" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SwiftFlame Dispatch" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/426/426833.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -39,6 +45,7 @@
     }
     html.dark .bg-slate-50,
     html.dark .bg-slate-50\/50,
+    html.dark .bg-slate-50\/60,
     html.dark .bg-slate-100 {
       background-color: #1e293b !important;
     }
@@ -195,6 +202,11 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <button id="pwaInstallBtn" onclick="triggerPwaInstall()"
+          class="hidden text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 px-3 py-2 rounded-xl transition shadow-sm">
+          📲 Install App
+        </button>
+
         <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
           <span class="text-xs text-rose-400">📍</span>
           <span class="hidden md:inline text-xs text-slate-400 font-semibold">Station:</span>
@@ -303,7 +315,7 @@
             <h2 class="text-lg font-extrabold text-slate-900">Live Station Orders</h2>
             <span id="liveOrdersCountBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">0</span>
           </div>
-          <p class="text-xs text-slate-500">Active orders in progress. Once marked Delivered, orders move automatically to 30-Day History below.</p>
+          <p class="text-xs text-slate-500">Assigning a rider automatically dispatches the order &amp; texts the customer the rider's name and phone number.</p>
         </div>
         <button onclick="refreshOrdersAndRiders()"
           class="text-xs font-bold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
@@ -313,6 +325,21 @@
 
       <div id="ordersList" class="space-y-3">
         <div class="text-sm text-slate-400 py-6 text-center">Loading live station orders...</div>
+      </div>
+    </section>
+
+    <!-- RIDER CASH / M-PESA & EMPTY CYLINDER RECONCILIATION -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">💰 Today's Rider Cash &amp; Empty Cylinder Reconciliation</h2>
+          <p class="text-xs text-slate-500">Verify cash collected, M-Pesa confirmations, and empty swap cylinders returned by each rider today.</p>
+        </div>
+        <span id="reconciliationDateBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-700">Today</span>
+      </div>
+
+      <div id="riderReconciliationGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="text-sm text-slate-400 py-3">Calculating today's rider totals...</div>
       </div>
     </section>
 
@@ -390,6 +417,38 @@
   <script src="db.js"></script>
   <script>
     // =========================================================================
+    // 0. PWA SERVICE WORKER & INSTALLABILITY
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service Worker registration failed:', err);
+        });
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const installBtn = document.getElementById('pwaInstallBtn');
+      if (installBtn) installBtn.classList.remove('hidden');
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) {
+        alert('To install SwiftFlame Dispatch: tap your browser menu (⋮ or Share) and select "Add to Home Screen".');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const installBtn = document.getElementById('pwaInstallBtn');
+      if (installBtn) installBtn.classList.add('hidden');
+    }
+
+    // =========================================================================
     // 1. CATALOG CONSTANTS & STATE
     // =========================================================================
     const GAS_BRANDS = ['TotalEnergies', 'K-Gas', 'ProGas', 'Afrigas', 'Rubis Gas', 'MenGas'];
@@ -407,7 +466,7 @@
     let selectedTenantId = null;
     let selectedBrand = 'TotalEnergies';
     let inventoryData = [];
-    let pendingPriceEdits = {}; // Tracks unsaved price edits keyed by "brand|size"
+    let pendingPriceEdits = {};
     let liveOrdersData = [];
     let historyOrdersData = [];
     let ridersData = [];
@@ -873,7 +932,6 @@
     async function saveBrandPrices() {
       if (!selectedTenantId) return;
 
-      // Capture all currently visible inputs for the active brand + any staged edits across other tabs
       document.querySelectorAll('#inventoryGrid input[data-price-brand]').forEach(inp => {
         stageBranchPrice(
           inp.dataset.priceBrand,
@@ -1041,7 +1099,7 @@
     }
 
     // =========================================================================
-    // 6. LIVE ORDERS vs 30-DAY HISTORY & AUTO-PURGE
+    // 6. LIVE ORDERS, RIDER RECONCILIATION & 30-DAY HISTORY
     // =========================================================================
     async function purgeExpiredHistoryOrders(allOrders) {
       const now = Date.now();
@@ -1090,6 +1148,7 @@
 
       updatePipelineKpis();
       renderOrdersList();
+      renderRiderReconciliation();
       renderHistoryList();
     }
 
@@ -1103,6 +1162,20 @@
       document.getElementById('kpiDelivered').textContent = historyOrdersData.length;
       document.getElementById('liveOrdersCountBadge').textContent = liveOrdersData.length;
       document.getElementById('historyOrdersCountBadge').textContent = historyOrdersData.length;
+    }
+
+    async function toggleOrderFlag(orderId, field, value) {
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ [field]: value })
+        .eq('id', orderId);
+
+      if (error) {
+        alert('❌ Failed to update ' + field + ': ' + error.message);
+        return;
+      }
+      showToast(value ? '✅ Empty cylinder swap confirmed' : '↩️ Empty return unchecked');
+      await loadOrders();
     }
 
     function renderOrdersList() {
@@ -1121,6 +1194,8 @@
         const customerName = order.customer_name || 'Customer';
         const customerPhone = order.customer_phone || '';
         const address = order.delivery_address || order.location || 'Nairobi';
+        const summary = order.summary || '';
+        const isPaid = String(order.payment_status || '').toLowerCase() === 'paid';
         const assignedRider = ridersData.find(r => String(r.id) === String(order.rider_id));
         const assignedLabel = assignedRider ? (assignedRider.full_name || assignedRider.name) : (order.rider_name || 'Unassigned');
 
@@ -1137,15 +1212,25 @@
                 <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-900 text-white">#${shortId}</span>
                 <span class="text-xs font-bold uppercase px-2 py-0.5 rounded bg-orange-100 text-orange-800">${status.replace(/_/g, ' ')}</span>
                 <span class="text-xs font-extrabold text-slate-900">KES ${total}</span>
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                  ${isPaid ? '✅ M-Pesa Paid' : '💵 Cash / COD'}
+                </span>
                 <span class="text-xs font-bold px-2 py-0.5 rounded ${order.rider_id ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-600'}">
                   Rider: ${assignedLabel}
                 </span>
               </div>
               <div class="text-sm font-bold text-slate-800">${customerName} ${customerPhone ? `• ${customerPhone}` : ''}</div>
+              ${summary ? `<div class="text-xs font-semibold text-slate-700">🔥 ${summary}</div>` : ''}
               <div class="text-xs text-slate-500">📍 ${address}</div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer select-none">
+                <input type="checkbox" ${order.empty_returned ? 'checked' : ''}
+                  onchange="toggleOrderFlag('${order.id}', 'empty_returned', this.checked)"
+                  class="rounded text-orange-500 focus:ring-orange-500" />
+                <span>Empty Returned</span>
+              </label>
               <select onchange="assignRiderToOrder('${order.id}', this.value)"
                 class="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-500">
                 <option value="">-- Assign Rider --</option>
@@ -1158,6 +1243,128 @@
               <button onclick="updateOrderStatus('${order.id}', 'delivered')"
                 class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Delivered</button>
             </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function settleRiderDailyOrders(riderId, riderName) {
+      if (!confirm(`Confirm you have received all cash & empty cylinders from ${riderName} for today?`)) return;
+
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+
+      const todayOrderIds = [...liveOrdersData, ...historyOrdersData]
+        .filter(o =>
+          String(o.rider_id) === String(riderId) &&
+          isDeliveredStatus(o.status) &&
+          new Date(o.delivered_at || o.created_at) >= startOfDay
+        )
+        .map(o => o.id);
+
+      if (todayOrderIds.length === 0) return;
+
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ rider_settled: true })
+        .in('id', todayOrderIds);
+
+      if (error) {
+        alert('❌ Settlement failed: ' + error.message);
+        return;
+      }
+      showToast(`✅ Settled ${todayOrderIds.length} deliveries for ${riderName}!`);
+      await loadOrders();
+    }
+
+    function renderRiderReconciliation() {
+      const container = document.getElementById('riderReconciliationGrid');
+      if (!container) return;
+
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+
+      const dateBadge = document.getElementById('reconciliationDateBadge');
+      if (dateBadge) {
+        dateBadge.textContent = startOfDay.toLocaleDateString('en-KE', {
+          weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+        });
+      }
+
+      const todaysOrders = [...liveOrdersData, ...historyOrdersData].filter(o =>
+        new Date(o.delivered_at || o.created_at) >= startOfDay && o.rider_id
+      );
+
+      if (ridersData.length === 0) {
+        container.innerHTML = `<div class="text-sm text-slate-400 col-span-full py-3">No riders assigned to this station yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = ridersData.map(rider => {
+        const rName = rider.full_name || rider.name || 'Rider';
+        const rOrders = todaysOrders.filter(o => String(o.rider_id) === String(rider.id));
+        const delivered = rOrders.filter(o => isDeliveredStatus(o.status));
+
+        let cashTotal = 0;
+        let mpesaTotal = 0;
+        let emptiesExpected = 0;
+        let emptiesReturned = 0;
+
+        delivered.forEach(o => {
+          const amt = Number(o.total_amount ?? o.total_price ?? 0);
+          const isPaidMpesa = String(o.payment_status || '').toLowerCase() === 'paid' ||
+            /mpesa|m-pesa|stk/i.test(o.delivery_address || o.payment_method || '');
+
+          if (isPaidMpesa) {
+            mpesaTotal += amt;
+          } else {
+            cashTotal += amt;
+          }
+
+          const isRefill = /refill/i.test(o.summary || '');
+          if (isRefill) {
+            emptiesExpected += 1;
+            if (o.empty_returned) emptiesReturned += 1;
+          }
+        });
+
+        const unsettledCount = delivered.filter(o => !o.rider_settled).length;
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-extrabold text-sm text-slate-900">🛵 ${rName}</div>
+                <div class="text-[11px] text-slate-500">${delivered.length} delivered today • ${rOrders.length - delivered.length} active</div>
+              </div>
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${unsettledCount === 0 && delivered.length > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${delivered.length === 0 ? 'No Trips' : (unsettledCount === 0 ? 'Settled' : `${unsettledCount} Unsettled`)}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-white border border-slate-200 rounded-lg p-2">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Cash Due</div>
+                <div class="text-xs font-extrabold text-slate-900 mt-0.5">KES ${cashTotal.toLocaleString()}</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-lg p-2">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">M-Pesa</div>
+                <div class="text-xs font-extrabold text-emerald-700 mt-0.5">KES ${mpesaTotal.toLocaleString()}</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-lg p-2">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Empties</div>
+                <div class="text-xs font-extrabold ${emptiesReturned < emptiesExpected ? 'text-rose-600' : 'text-slate-900'} mt-0.5">
+                  ${emptiesReturned}/${emptiesExpected}
+                </div>
+              </div>
+            </div>
+
+            ${unsettledCount > 0 ? `
+              <button onclick="settleRiderDailyOrders('${rider.id}', '${rName.replace(/'/g, "\\'")}')"
+                class="w-full py-2 rounded-lg bg-slate-900 hover:bg-emerald-600 text-white font-extrabold text-xs transition">
+                ✅ Mark Cash &amp; Empties Settled
+              </button>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -1205,6 +1412,9 @@
                 <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-700 text-white">#${shortId}</span>
                 <span class="text-xs font-extrabold text-slate-900">KES ${total}</span>
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">🛵 ${riderLabel}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded ${order.empty_returned ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                  ${order.empty_returned ? '♻️ Empty Returned' : '🆕 Outright / No Empty'}
+                </span>
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">⏳ Auto-deletes in ${daysLeft}d</span>
               </div>
               <div class="text-xs font-bold text-slate-800">${customerName} ${customerPhone ? `• ${customerPhone}` : ''} — <span class="font-normal text-slate-500">📍 ${address}</span></div>
@@ -1223,15 +1433,29 @@
       const riderName = rider ? (rider.full_name || rider.name || 'Rider') : 'Rider';
       const { error } = await supabaseClient
         .from('orders')
-        .update({ rider_id: riderId, rider_name: riderName, status: 'out_for_delivery' })
+        .update({ rider_id: riderId, rider_name: riderName, status: 'out_for_delivery', stage: 3 })
         .eq('id', orderId);
       if (error) { alert('❌ Failed to assign rider: ' + error.message); return; }
-      showToast(`🛵 Assigned to ${riderName} & marked Out for Delivery`);
+
+      // Send customer automated SMS / WhatsApp with rider details
+      supabaseClient.functions.invoke('notify-order-event', {
+        body: {
+          eventType: 'rider_dispatched',
+          orderId: orderId,
+          tenantId: selectedTenantId,
+          riderName: riderName,
+          riderPhone: rider?.phone || '',
+          riderPlate: rider?.bike_plate || ''
+        }
+      }).catch(err => console.warn('Customer dispatch SMS/WhatsApp skipped:', err));
+
+      showToast(`🛵 Assigned to ${riderName} & notified customer`);
       await loadOrders();
     }
 
     async function updateOrderStatus(orderId, newStatus) {
-      const updates = { status: newStatus };
+      const stageMap = { preparing: 2, out_for_delivery: 3, delivered: 4 };
+      const updates = { status: newStatus, stage: stageMap[newStatus] || 2 };
       if (isDeliveredStatus(newStatus)) {
         updates.delivered_at = new Date().toISOString();
       }
@@ -1244,6 +1468,23 @@
       if (error) {
         alert('❌ Failed to update order: ' + error.message);
         return;
+      }
+
+      if (newStatus === 'out_for_delivery') {
+        const order = liveOrdersData.find(o => String(o.id) === String(orderId));
+        const rider = ridersData.find(r => String(r.id) === String(order?.rider_id));
+        if (order) {
+          supabaseClient.functions.invoke('notify-order-event', {
+            body: {
+              eventType: 'rider_dispatched',
+              orderId: orderId,
+              tenantId: selectedTenantId,
+              riderName: rider?.full_name || rider?.name || order.rider_name || 'Assigned Rider',
+              riderPhone: rider?.phone || '',
+              riderPlate: rider?.bike_plate || ''
+            }
+          }).catch(err => console.warn('Customer dispatch SMS/WhatsApp skipped:', err));
+        }
       }
 
       if (isDeliveredStatus(newStatus)) {
@@ -1329,6 +1570,7 @@
       showToast(`✅ Added rider ${fullName} (Default PIN: 1234)`);
       await loadRiders();
       renderOrdersList();
+      renderRiderReconciliation();
     }
 
     async function approveRider(riderId) {
@@ -1337,6 +1579,7 @@
       showToast('✅ Rider approved');
       await loadRiders();
       renderOrdersList();
+      renderRiderReconciliation();
     }
 
     async function deleteRider(riderId) {
@@ -1346,6 +1589,7 @@
       showToast('🗑️ Rider removed');
       await loadRiders();
       renderOrdersList();
+      renderRiderReconciliation();
     }
 
     // =========================================================================

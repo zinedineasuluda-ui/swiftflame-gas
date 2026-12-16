@@ -10,6 +10,37 @@ let currentUser = JSON.parse(localStorage.getItem('swiftflame_current_user') || 
 let customerGpsUrl = '';
 let activeTrackedOrder = null;
 let activeOrderChannel = null;
+let deferredInstallPrompt = null;
+
+// ============================================================================
+// PWA SERVICE WORKER REGISTRATION & INSTALL PROMPT
+// ============================================================================
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function (err) {
+            console.warn('Service Worker registration failed:', err);
+        });
+    });
+}
+
+window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const installBtn = document.getElementById('pwaInstallBtn');
+    if (installBtn) installBtn.classList.remove('hidden');
+});
+
+async function triggerPwaInstall() {
+    if (!deferredInstallPrompt) {
+        alert('To install SwiftFlame: tap your browser menu (⋮ or Share) and select "Add to Home Screen".');
+        return;
+    }
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    const installBtn = document.getElementById('pwaInstallBtn');
+    if (installBtn) installBtn.classList.add('hidden');
+}
 
 // Brand pricing & sizes for all 6 brands in #brand-select
 const brandCatalogMap = {
@@ -315,7 +346,7 @@ function renderProducts() {
 }
 
 // ============================================================================
-// 3. CART DRAWER (#cart-modal), GPS PIN & M-PESA STK PUSH CHECKOUT
+// 3. CART DRAWER (#cart-modal), GPS PIN, M-PESA STK PUSH & MANAGER SMS/WA ALERT
 // ============================================================================
 function toggleCart(forceOpen) {
     const modal = document.getElementById('cart-modal');
@@ -477,6 +508,7 @@ async function placeOrderAndTrack() {
     if (!custPhone) return alert('Please enter a phone number for M-Pesa and rider updates.');
 
     const isStkPush = /stk|express/i.test(paymentMethod + ' ' + paymentLabel);
+    const hasRefillSwap = cart.some(function (item) { return /refill/i.test(item.type); });
     const totalAmount = cart.reduce(function (sum, item) { return sum + item.price * item.qty; }, 0);
     const summary = cart.map(function (item) { return item.qty + 'x ' + item.size + ' Cylinder (' + item.brand + ' ' + item.type + ')'; }).join(', ');
     const orderId = 'SF-' + Math.floor(1000 + Math.random() * 9000);
@@ -500,8 +532,23 @@ async function placeOrderAndTrack() {
             summary: summary,
             total_amount: totalAmount,
             stage: 1,
-            payment_status: isStkPush ? 'Awaiting M-Pesa PIN' : 'Unpaid'
+            payment_method: paymentLabel,
+            payment_status: isStkPush ? 'Awaiting M-Pesa PIN' : 'Unpaid',
+            empty_returned: hasRefillSwap
         });
+
+        // Alert Station Manager via automated SMS / WhatsApp Edge Function
+        if (typeof supabaseClient !== 'undefined') {
+            supabaseClient.functions.invoke('notify-order-event', {
+                body: {
+                    eventType: 'new_order',
+                    orderId: orderId,
+                    tenantId: station.id
+                }
+            }).catch(function (err) {
+                console.warn('Manager SMS/WhatsApp alert skipped:', err);
+            });
+        }
 
         cart = [];
         saveCart();
@@ -579,28 +626,50 @@ function checkoutWhatsApp() {
 }
 
 // ============================================================================
-// 4. LIVE 4-STEP ORDER TRACKER (#step-1 .. #step-4)
+// 4. LIVE 4-STEP ORDER TRACKER (#step-1 .. #step-4) — ORDER ID OR PHONE LOOKUP
 // ============================================================================
 async function lookupOrder() {
     const input = document.getElementById('track-input');
-    const cleanId = input ? input.value.trim().toUpperCase().replace('#', '') : '';
-    if (!cleanId) return alert('Enter an Order ID (e.g. SF-8492) to track.');
+    const rawQuery = input ? input.value.trim() : '';
+    if (!rawQuery) return alert('Enter an Order ID (e.g. SF-8492) or your Phone Number to track.');
 
-    const res = await supabaseClient
+    const cleanId = rawQuery.toUpperCase().replace('#', '');
+    const digitsOnly = rawQuery.replace(/\D/g, '');
+    const phoneSuffix = digitsOnly.length >= 9 ? digitsOnly.slice(-9) : '';
+
+    let query = supabaseClient
         .from('orders')
-        .select('*, tenants(name), profiles(full_name, plate_number)')
-        .eq('id', cleanId)
-        .maybeSingle();
+        .select('*, tenants(name), profiles(full_name, phone, plate_number, bike_plate)')
+        .order('created_at', { ascending: false })
+        .limit(1);
 
-    if (res.error || !res.data) return alert('Order #' + cleanId + ' was not found.');
+    if (cleanId.startsWith('SF-') || !phoneSuffix) {
+        query = query.eq('id', cleanId);
+    } else {
+        query = query.ilike('customer_phone', '%' + phoneSuffix);
+    }
 
-    activeTrackedOrder = res.data;
-    updateTrackerSteps(res.data);
-    subscribeToOrderLiveUpdates(cleanId);
+    const { data, error } = await query.maybeSingle();
+
+    if (error || !data) {
+        return alert('No order found matching "' + rawQuery + '". Check your Order ID or phone number.');
+    }
+
+    activeTrackedOrder = data;
+    updateTrackerSteps(data);
+    subscribeToOrderLiveUpdates(data.id);
+}
+
+function getEffectiveStage(order) {
+    const status = String(order.status || '').toLowerCase();
+    if (status === 'delivered' || status === 'completed' || status === 'stage_4') return 4;
+    if (status === 'out_for_delivery' || status === 'in_transit' || status === 'dispatched' || status === 'stage_3') return 3;
+    if (status === 'preparing' || status === 'confirmed' || status === 'stage_2') return 2;
+    return Number(order.stage) || 1;
 }
 
 function updateTrackerSteps(order) {
-    const stage = order.stage || 1;
+    const stage = getEffectiveStage(order);
     const isPaid = String(order.payment_status || '').toLowerCase() === 'paid';
     const receiptTag = (isPaid && order.mpesa_receipt_number) ? ' (' + order.mpesa_receipt_number + ')' : '';
 
@@ -619,8 +688,11 @@ function updateTrackerSteps(order) {
     }
     if (detailsEl) detailsEl.innerText = order.summary + ' • Destination: ' + order.delivery_address;
     if (riderEl) {
-        riderEl.innerText = order.profiles
-            ? order.profiles.full_name + ' • ' + (order.profiles.plate_number || 'Dispatch Bike') + ' ⭐ 4.9'
+        const riderName = (order.profiles && order.profiles.full_name) || order.rider_name;
+        const riderPlate = (order.profiles && (order.profiles.bike_plate || order.profiles.plate_number)) || 'Dispatch Bike';
+        const riderPhone = (order.profiles && order.profiles.phone) ? ' • 📞 ' + order.profiles.phone : '';
+        riderEl.innerText = riderName
+            ? riderName + ' • ' + riderPlate + riderPhone + ' ⭐ 4.9'
             : 'Assigning nearest verified rider...';
     }
     if (etaEl) {
@@ -644,8 +716,9 @@ function updateTrackerSteps(order) {
 
 async function advanceStage() {
     if (!activeTrackedOrder) return alert('Track or place an order first.');
-    const next = Math.min(4, (activeTrackedOrder.stage || 1) + 1);
-    await SwiftFlameDB.updateOrder(activeTrackedOrder.id, { stage: next });
+    const next = Math.min(4, getEffectiveStage(activeTrackedOrder) + 1);
+    const statusMap = { 1: 'pending', 2: 'preparing', 3: 'out_for_delivery', 4: 'delivered' };
+    await SwiftFlameDB.updateOrder(activeTrackedOrder.id, { stage: next, status: statusMap[next] });
     await lookupOrder();
 }
 
