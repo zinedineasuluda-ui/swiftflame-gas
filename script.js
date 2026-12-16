@@ -68,23 +68,40 @@ function renderBranchOfflineScreen(branchName) {
     `;
 }
 
+function normalizeSizeKey(rawSize) {
+    const clean = String(rawSize || '').toLowerCase().replace(/\s+/g, '');
+    if (!clean) return '';
+    return clean.endsWith('kg') ? clean : clean + 'kg';
+}
+
 function getBranchCatalogForBrand(brand) {
     const baseItems = brandCatalogMap[brand] || brandCatalogMap['TotalEnergies'] || [];
     const activeStation = Array.isArray(stations)
         ? stations.find(s => s.slug === activeBranchSlug)
         : (stations && stations[activeBranchSlug]) || Object.values(stations || {}).find(s => s.slug === activeBranchSlug);
+
     const branchInventory = activeStation?.inventory || [];
+    const branchPrices = activeStation?.stationPrices || [];
 
     return baseItems.map(item => {
+        const targetSize = normalizeSizeKey(item.size);
+
+        // 1. Check brand-specific inventory table match first
         const invMatch = branchInventory.find(inv =>
-            (inv.brand || '').toLowerCase() === brand.toLowerCase() &&
-            String(inv.size_kg ? `${Number(inv.size_kg)}kg` : (inv.cylinder_size || '')).toLowerCase() === item.size.toLowerCase()
+            (!inv.brand || inv.brand.toLowerCase() === brand.toLowerCase()) &&
+            normalizeSizeKey(inv.size_kg || inv.cylinder_size || inv.size) === targetSize
         );
 
-        if (!invMatch) return item;
+        // 2. Check station_prices table match (by cylinder size across brands)
+        const priceMatch = branchPrices.find(sp =>
+            normalizeSizeKey(sp.size_kg || sp.cylinder_size || sp.size) === targetSize
+        );
 
-        const liveRefill = Number(invMatch.refill_price);
-        const liveNewCyl = Number(invMatch.new_cylinder_price ?? invMatch.new_price);
+        const source = invMatch || priceMatch;
+        if (!source) return item;
+
+        const liveRefill = Number(source.refill_price ?? source.price);
+        const liveNewCyl = Number(source.new_cylinder_price ?? source.new_price);
 
         return {
             ...item,
@@ -92,6 +109,40 @@ function getBranchCatalogForBrand(brand) {
             newCyl: liveNewCyl > 0 ? liveNewCyl : item.newCyl
         };
     });
+}
+
+// ============================================================================
+// SYNC LIVE STATION PRICES FROM SUPABASE (station_prices + inventory)
+// ============================================================================
+async function syncBranchPricesFromCloud(slug) {
+    const station = stations[slug];
+    if (!station || !station.id || typeof supabaseClient === 'undefined') return;
+
+    try {
+        const [pricesRes, invRes] = await Promise.all([
+            supabaseClient
+                .from('station_prices')
+                .select('size_kg, refill_price, new_price')
+                .eq('tenant_id', station.id),
+            supabaseClient
+                .from('inventory')
+                .select('*')
+                .eq('tenant_id', station.id)
+        ]);
+
+        if (!pricesRes.error && Array.isArray(pricesRes.data)) {
+            station.stationPrices = pricesRes.data;
+        }
+        if (!invRes.error && Array.isArray(invRes.data)) {
+            station.inventory = invRes.data;
+        }
+    } catch (err) {
+        console.warn('Could not sync cloud prices for station:', slug, err);
+    }
+
+    if (activeBranchSlug === slug) {
+        renderProducts();
+    }
 }
 
 // ============================================================================
@@ -140,6 +191,8 @@ async function initStorefront() {
                 mpesaType: t.mpesa_type || 'Buy Goods Till',
                 mpesaAccount: t.mpesa_till || t.mpesa_account || '8459201',
                 accountName: t.account_name || t.name.toUpperCase(),
+                stationPrices: [],
+                inventory: [],
                 zones: Array.isArray(t.zones)
                     ? t.zones
                     : (t.delivery_estates ? t.delivery_estates.split(',').map(s => s.trim()).filter(Boolean) : ['Westlands', 'Kilimani', 'Kileleshwa', 'Lavington'])
@@ -158,14 +211,14 @@ async function initStorefront() {
             });
 
             const initialSlug = (requestedSlug && stations[requestedSlug]) ? requestedSlug : activeTenants[0].slug;
-            changeStation(initialSlug);
+            await changeStation(initialSlug);
         }
     } catch (err) {
         console.error('Error loading cloud branches:', err);
     }
 }
 
-function changeStation(slug) {
+async function changeStation(slug) {
     if (!stations[slug]) return;
     const s = stations[slug];
 
@@ -201,6 +254,8 @@ function changeStation(slug) {
             return '<div class="bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200 font-semibold flex items-center gap-2">📍 ' + z + '</div>';
         }).join('');
     }
+
+    await syncBranchPricesFromCloud(slug);
 }
 
 // ============================================================================

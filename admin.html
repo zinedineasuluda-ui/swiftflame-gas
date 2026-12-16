@@ -269,7 +269,7 @@
             Cylinder Inventory &amp; Pricing by Brand &amp; Size
           </h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Adjust full cylinders, empty shells, and branch-specific refill or new cylinder prices.
+            Adjust full cylinders, empty shells, and branch-specific refill or new cylinder prices, then click <strong>Save Prices</strong>.
           </p>
         </div>
 
@@ -279,7 +279,12 @@
             Station: —
           </span>
 
-          <button onclick="restockAllInventory()"
+          <button id="savePricesBtn" type="button" onclick="saveBrandPrices()"
+            class="text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 px-4 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5">
+            💾 Save Prices
+          </button>
+
+          <button type="button" onclick="restockAllInventory()"
             class="text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl transition shadow-sm">
             Restock All (25 Full)
           </button>
@@ -387,7 +392,7 @@
     // =========================================================================
     // 1. CATALOG CONSTANTS & STATE
     // =========================================================================
-    const GAS_BRANDS = ['TotalEnergies', 'K-Gas', 'Progas', 'Rubis Gas', 'MenGas', 'Hass Gas'];
+    const GAS_BRANDS = ['TotalEnergies', 'K-Gas', 'ProGas', 'Afrigas', 'Rubis Gas', 'MenGas'];
     const CYLINDER_SIZES = [
       { size: '6kg',    refill: 1350,  newCyl: 4200 },
       { size: '13kg',   refill: 2850,  newCyl: 6800 },
@@ -402,6 +407,7 @@
     let selectedTenantId = null;
     let selectedBrand = 'TotalEnergies';
     let inventoryData = [];
+    let pendingPriceEdits = {}; // Tracks unsaved price edits keyed by "brand|size"
     let liveOrdersData = [];
     let historyOrdersData = [];
     let ridersData = [];
@@ -549,7 +555,6 @@
           return;
         }
 
-        // Check if the station manager's branch is currently active
         if (profile.tenant_id) {
           const { data: tenant } = await supabaseClient
             .from('tenants')
@@ -691,6 +696,8 @@
 
     async function handleBranchChange(newTenantId) {
       selectedTenantId = newTenantId;
+      pendingPriceEdits = {};
+      updateSavePricesButtonState();
       localStorage.setItem('swiftflame_admin_branch', newTenantId);
       updateActiveBranchBadge();
       await loadRiders();
@@ -703,7 +710,7 @@
     }
 
     // =========================================================================
-    // 5. BRAND TABS & INVENTORY + PRICE GRID RENDERING
+    // 5. BRAND TABS & INVENTORY + PRICE GRID RENDERING + EXPLICIT SAVE BUTTON
     // =========================================================================
     function renderBrandTabs() {
       const container = document.getElementById('brandTabs');
@@ -741,6 +748,47 @@
       renderInventoryGrid();
     }
 
+    function updateSavePricesButtonState() {
+      const btn = document.getElementById('savePricesBtn');
+      if (!btn) return;
+      const dirtyCount = Object.keys(pendingPriceEdits).length;
+      if (dirtyCount > 0) {
+        btn.innerHTML = `💾 Save Prices (${dirtyCount} Unsaved)`;
+        btn.className = 'text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-4 py-2 rounded-xl transition shadow-md animate-pulse flex items-center gap-1.5';
+      } else {
+        btn.innerHTML = '💾 Save Prices';
+        btn.className = 'text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 px-4 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5';
+      }
+    }
+
+    function stageBranchPrice(brand, size, priceType, rawValue) {
+      const numericPrice = Math.max(0, Number(rawValue) || 0);
+      const editKey = `${brand}|${size}`;
+      const sizeMeta = CYLINDER_SIZES.find(s => s.size === size) || CYLINDER_SIZES[1];
+      const existing = inventoryData.find(row =>
+        String(row.tenant_id) === String(selectedTenantId) &&
+        (row.brand || '').toLowerCase() === brand.toLowerCase() &&
+        normalizeSize(row) === size.toLowerCase()
+      );
+
+      if (!pendingPriceEdits[editKey]) {
+        pendingPriceEdits[editKey] = {
+          brand,
+          size,
+          refill: Number(existing?.refill_price > 0 ? existing.refill_price : sizeMeta.refill),
+          newCyl: Number((existing?.new_cylinder_price ?? existing?.new_price) > 0 ? (existing.new_cylinder_price ?? existing.new_price) : sizeMeta.newCyl)
+        };
+      }
+
+      if (priceType === 'refill') {
+        pendingPriceEdits[editKey].refill = numericPrice;
+      } else {
+        pendingPriceEdits[editKey].newCyl = numericPrice;
+      }
+
+      updateSavePricesButtonState();
+    }
+
     function renderInventoryGrid() {
       const grid = document.getElementById('inventoryGrid');
       if (!grid) return;
@@ -752,17 +800,22 @@
           normalizeSize(row) === sizeMeta.size.toLowerCase()
         );
 
+        const staged = pendingPriceEdits[`${selectedBrand}|${sizeMeta.size}`];
         const fullCount = item ? Number(item.full_count ?? 0) : 0;
         const emptyCount = item ? Number(item.empty_count ?? 0) : 0;
-        const currentRefill = Number(item?.refill_price > 0 ? item.refill_price : sizeMeta.refill);
-        const currentNewCyl = Number(
-          (item?.new_cylinder_price ?? item?.new_price) > 0
-            ? (item.new_cylinder_price ?? item.new_price)
-            : sizeMeta.newCyl
-        );
+        const currentRefill = staged
+          ? staged.refill
+          : Number(item?.refill_price > 0 ? item.refill_price : sizeMeta.refill);
+        const currentNewCyl = staged
+          ? staged.newCyl
+          : Number(
+              (item?.new_cylinder_price ?? item?.new_price) > 0
+                ? (item.new_cylinder_price ?? item.new_price)
+                : sizeMeta.newCyl
+            );
 
         return `
-          <div class="border border-slate-200 rounded-2xl p-4 bg-white hover:border-slate-300 transition flex flex-col justify-between">
+          <div class="border ${staged ? 'border-emerald-400 ring-1 ring-emerald-400/40' : 'border-slate-200'} rounded-2xl p-4 bg-white hover:border-slate-300 transition flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-base font-extrabold text-slate-900">${selectedBrand} ${sizeMeta.size}</h3>
@@ -775,13 +828,15 @@
                 <div>
                   <label class="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wide mb-1">Refill (KES)</label>
                   <input type="number" min="0" step="50" value="${currentRefill}"
-                    onchange="updateBranchPrice('${selectedBrand}', '${sizeMeta.size}', 'refill', this.value)"
+                    data-price-brand="${selectedBrand}" data-price-size="${sizeMeta.size}" data-price-type="refill"
+                    oninput="stageBranchPrice('${selectedBrand}', '${sizeMeta.size}', 'refill', this.value)"
                     class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-extrabold text-slate-900 focus:outline-none focus:border-orange-500" />
                 </div>
                 <div>
                   <label class="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wide mb-1">New Cyl (KES)</label>
                   <input type="number" min="0" step="50" value="${currentNewCyl}"
-                    onchange="updateBranchPrice('${selectedBrand}', '${sizeMeta.size}', 'newCyl', this.value)"
+                    data-price-brand="${selectedBrand}" data-price-size="${sizeMeta.size}" data-price-type="newCyl"
+                    oninput="stageBranchPrice('${selectedBrand}', '${sizeMeta.size}', 'newCyl', this.value)"
                     class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-extrabold text-slate-900 focus:outline-none focus:border-orange-500" />
                 </div>
               </div>
@@ -813,6 +868,86 @@
           </div>
         `;
       }).join('');
+    }
+
+    async function saveBrandPrices() {
+      if (!selectedTenantId) return;
+
+      // Capture all currently visible inputs for the active brand + any staged edits across other tabs
+      document.querySelectorAll('#inventoryGrid input[data-price-brand]').forEach(inp => {
+        stageBranchPrice(
+          inp.dataset.priceBrand,
+          inp.dataset.priceSize,
+          inp.dataset.priceType,
+          inp.value
+        );
+      });
+
+      const editsList = Object.values(pendingPriceEdits);
+      if (editsList.length === 0) return;
+
+      const btn = document.getElementById('savePricesBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Saving Prices...';
+      }
+
+      try {
+        for (const edit of editsList) {
+          const existing = inventoryData.find(row =>
+            String(row.tenant_id) === String(selectedTenantId) &&
+            (row.brand || '').toLowerCase() === edit.brand.toLowerCase() &&
+            normalizeSize(row) === edit.size.toLowerCase()
+          );
+
+          if (existing) {
+            const updates = {
+              refill_price: edit.refill,
+              new_cylinder_price: edit.newCyl,
+              new_price: edit.newCyl
+            };
+            const { error } = await supabaseClient
+              .from('inventory')
+              .update(updates)
+              .eq('id', existing.id);
+
+            if (error) throw error;
+            Object.assign(existing, updates);
+          } else {
+            const newRow = {
+              tenant_id: selectedTenantId,
+              brand: edit.brand,
+              cylinder_size: edit.size,
+              size_kg: parseFloat(edit.size),
+              refill_price: edit.refill,
+              new_price: edit.newCyl,
+              new_cylinder_price: edit.newCyl,
+              full_count: 0,
+              empty_count: 0
+            };
+            const { data, error } = await supabaseClient
+              .from('inventory')
+              .insert([newRow])
+              .select()
+              .single();
+
+            if (error) throw error;
+            inventoryData.push(data);
+          }
+        }
+
+        pendingPriceEdits = {};
+        updateSavePricesButtonState();
+        renderInventoryGrid();
+        showToast('✅ Station prices saved & published to customer storefront!');
+      } catch (err) {
+        alert('❌ Failed to save prices: ' + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          updateSavePricesButtonState();
+        }
+      }
     }
 
     async function adjustStockInstant(brand, size, deltaFull, deltaEmpty) {
@@ -861,48 +996,6 @@
         renderInventoryGrid();
         showToast(`✅ Initialized ${brand} ${size}`);
       }
-    }
-
-    async function updateBranchPrice(brand, size, priceType, rawValue) {
-      if (!selectedTenantId) return;
-      const numericPrice = Math.max(0, Number(rawValue) || 0);
-      const sizeMeta = CYLINDER_SIZES.find(s => s.size === size) || CYLINDER_SIZES[1];
-      const existing = inventoryData.find(row =>
-        String(row.tenant_id) === String(selectedTenantId) &&
-        (row.brand || '').toLowerCase() === brand.toLowerCase() &&
-        normalizeSize(row) === size.toLowerCase()
-      );
-
-      if (existing) {
-        const updates = priceType === 'refill'
-          ? { refill_price: numericPrice }
-          : { new_cylinder_price: numericPrice, new_price: numericPrice };
-        const { error } = await supabaseClient.from('inventory').update(updates).eq('id', existing.id);
-        if (error) {
-          alert(`❌ Failed to update ${brand} ${size} price: ${error.message}`);
-          return;
-        }
-        Object.assign(existing, updates);
-      } else {
-        const newRow = {
-          tenant_id: selectedTenantId,
-          brand,
-          cylinder_size: size,
-          size_kg: parseFloat(size),
-          refill_price: priceType === 'refill' ? numericPrice : sizeMeta.refill,
-          new_price: priceType === 'newCyl' ? numericPrice : sizeMeta.newCyl,
-          new_cylinder_price: priceType === 'newCyl' ? numericPrice : sizeMeta.newCyl,
-          full_count: 0,
-          empty_count: 0
-        };
-        const { data, error } = await supabaseClient.from('inventory').insert([newRow]).select().single();
-        if (error) {
-          alert(`❌ Failed to save ${brand} ${size} price: ${error.message}`);
-          return;
-        }
-        inventoryData.push(data);
-      }
-      showToast(`✅ ${brand} ${size} ${priceType === 'refill' ? 'Refill' : 'New Cylinder'} set to KES ${numericPrice.toLocaleString()}`);
     }
 
     async function restockAllInventory() {
