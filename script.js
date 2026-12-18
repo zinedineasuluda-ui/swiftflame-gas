@@ -895,6 +895,13 @@ async function enablePushAlerts(user = {}) {
   }
 
   try {
+    const phone =
+      user.phone ||
+      document.getElementById('cust-phone')?.value.trim() ||
+      prompt("Enter your phone number to receive live order alerts (e.g. 0712345678):");
+
+    if (!phone) return;
+
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
       alert("Please allow notifications to receive live order alerts.");
@@ -911,7 +918,7 @@ async function enablePushAlerts(user = {}) {
     const { error } = await supabaseClient.from("push_subscriptions").upsert(
       {
         profile_id: user.id || null,
-        phone: user.phone || null,
+        phone: phone,
         role: user.role || "customer",
         endpoint: json.endpoint,
         p256dh: json.keys.p256dh,
@@ -927,8 +934,10 @@ async function enablePushAlerts(user = {}) {
     }
 
     const bellBtn = document.getElementById('push-bell-btn');
-if (bellBtn) bellBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50');
-
+    if (bellBtn) {
+      bellBtn.classList.remove('bg-slate-100', 'text-slate-700');
+      bellBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'text-emerald-700');
+    }
 
     alert("Push alerts enabled!");
   } catch (err) {
