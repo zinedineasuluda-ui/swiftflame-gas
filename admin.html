@@ -1642,7 +1642,7 @@ async function enablePushAlerts(user = {}) {
   });
 
   const json = sub.toJSON();
-  const { error } = await supabase.from("push_subscriptions").upsert(
+  const { error } = await supabaseClient.from("push_subscriptions").upsert(
     {
       profile_id: user.id || null,
       phone: user.phone || null,
@@ -1658,6 +1658,12 @@ async function enablePushAlerts(user = {}) {
     console.error("Failed to save push subscription:", error);
     return;
   }
+
+  const bellBtn = document.getElementById('push-bell-btn');
+if (bellBtn) {
+  bellBtn.classList.remove('bg-slate-100', 'text-slate-700');
+  bellBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'text-emerald-700');
+}
   alert("Push alerts enabled!");
 }
 
