@@ -879,6 +879,53 @@ async function handleSignUp(e) {
     }
 }
 
+const VAPID_PUBLIC_KEY = "BHrIL5BZi7itm8yO5UVE-N_DNg2To1rOMO6b35foSR51WGZeuNgcn-T3OXPQ45xjr5wxRWkvt5lQiRuVgm3HPy8";
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+}
+
+async function enablePushAlerts(user = {}) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    alert("Push notifications are not supported on this browser.");
+    return;
+  }
+
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    alert("Please allow notifications to receive live order alerts.");
+    return;
+  }
+
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+  });
+
+  const json = sub.toJSON();
+  const { error } = await supabase.from("push_subscriptions").upsert(
+    {
+      profile_id: user.id || null,
+      phone: user.phone || null,
+      role: user.role || "customer",
+      endpoint: json.endpoint,
+      p256dh: json.keys.p256dh,
+      auth: json.keys.auth,
+    },
+    { onConflict: "endpoint" }
+  );
+
+  if (error) {
+    console.error("Failed to save push subscription:", error);
+    return;
+  }
+  alert("Push alerts enabled!");
+}
+
 function logoutUser() {
     localStorage.removeItem('swiftflame_current_user');
     currentUser = null;
