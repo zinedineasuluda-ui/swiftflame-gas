@@ -894,36 +894,47 @@ async function enablePushAlerts(user = {}) {
     return;
   }
 
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    alert("Please allow notifications to receive live order alerts.");
-    return;
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      alert("Please allow notifications to receive live order alerts.");
+      return;
+    }
+
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+    });
+
+    const json = sub.toJSON();
+    const { error } = await supabaseClient.from("push_subscriptions").upsert(
+      {
+        profile_id: user.id || null,
+        phone: user.phone || null,
+        role: user.role || "customer",
+        endpoint: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+      },
+      { onConflict: "endpoint" }
+    );
+
+    if (error) {
+      console.error("Failed to save push subscription:", error);
+      alert("Could not save push subscription: " + error.message);
+      return;
+    }
+
+    const bellBtn = document.getElementById('push-bell-btn');
+if (bellBtn) bellBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50');
+
+
+    alert("Push alerts enabled!");
+  } catch (err) {
+    console.error("Push subscription error:", err);
+    alert("Push setup failed: " + (err.message || err));
   }
-
-  const reg = await navigator.serviceWorker.ready;
-  const sub = await reg.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-  });
-
-  const json = sub.toJSON();
-  const { error } = await supabase.from("push_subscriptions").upsert(
-    {
-      profile_id: user.id || null,
-      phone: user.phone || null,
-      role: user.role || "customer",
-      endpoint: json.endpoint,
-      p256dh: json.keys.p256dh,
-      auth: json.keys.auth,
-    },
-    { onConflict: "endpoint" }
-  );
-
-  if (error) {
-    console.error("Failed to save push subscription:", error);
-    return;
-  }
-  alert("Push alerts enabled!");
 }
 
 function logoutUser() {

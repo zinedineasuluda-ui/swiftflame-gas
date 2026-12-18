@@ -232,8 +232,14 @@
           Sign Out
         </button>
 
-        <button onclick="enablePushAlerts({ id: currentUser?.id, phone: currentUser?.phone, role: currentUser?.role })">
-  Enable Order Alerts
+        <button
+  id="push-bell-btn"
+  onclick="enablePushAlerts(currentUser || {})"
+  title="Enable Order Alerts"
+  aria-label="Enable Order Alerts"
+  class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-lg relative"
+>
+  🔔
 </button>
       </div>
     </div>

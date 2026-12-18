@@ -81,6 +81,16 @@
           <span>🛒 Cart</span>
           <span id="cart-badge" class="bg-orange-500 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
         </button>
+
+        <button
+  id="push-bell-btn"
+  onclick="enablePushAlerts(currentUser || {})"
+  title="Enable Order Alerts"
+  aria-label="Enable Order Alerts"
+  class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-lg relative"
+>
+  🔔
+</button>
       </div>
     </div>
   </header>
