@@ -21,40 +21,18 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col overflow-x-hidden">
 
-  <!-- TOP STATION BAR -->
-  <div class="bg-slate-950 text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span class="text-orange-500 font-bold">📍 Active Depot:</span>
-        <span id="station-banner-name" class="font-bold text-white">Loading depot...</span>
-        <span class="hidden sm:inline text-slate-500">•</span>
-        <a id="station-call-btn" href="tel:+254700123456" class="hidden sm:inline text-amber-400 hover:underline font-semibold">
-          📞 Hotline: <span id="station-hotline">0700 123 456</span>
-        </a>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <label for="station-select" class="text-slate-400 font-semibold">Switch Branch:</label>
-        <select id="station-select" onchange="changeStation(this.value)"
-          class="bg-slate-900 border border-slate-700 text-white font-bold rounded-lg px-2.5 py-1 focus:outline-none focus:border-orange-500">
-          <option value="">Loading branches...</option>
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <!-- MAIN NAVBAR -->
+  <!-- MAIN NAVBAR (Sticky at top, spacious on mobile) -->
   <header class="bg-white/95 backdrop-blur sticky top-0 z-40 border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="index.html" class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-lg font-extrabold text-slate-950 shadow-md shadow-orange-500/20">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <a href="index.html" class="flex items-center gap-2 min-w-0 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-lg font-extrabold text-slate-950 shadow-md shadow-orange-500/20 shrink-0">
           🔥
         </div>
-        <div>
-          <span class="font-extrabold text-lg tracking-tight text-slate-900">SwiftFlame</span>
-          <span class="text-xs font-extrabold text-orange-600 uppercase ml-1">Gas</span>
+        <div class="leading-tight">
+          <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">SwiftFlame</span>
+          <span class="text-[11px] sm:text-xs font-extrabold text-orange-600 uppercase ml-0.5 sm:ml-1">Gas</span>
         </div>
       </a>
 
@@ -64,43 +42,59 @@
         <a href="#coverage" class="hover:text-orange-600 transition">Delivery Zones</a>
       </nav>
 
-      <div class="flex items-center gap-2 sm:gap-3">
-        <!-- PWA Install Button (Auto-shown on installable Android/Desktop browsers) -->
-        <button id="pwaInstallBtn" onclick="triggerPwaInstall()"
-          class="hidden text-xs font-extrabold bg-orange-100 hover:bg-orange-200 text-orange-800 border border-orange-300 px-3 py-2 rounded-xl transition">
-          📲 Install App
-        </button>
-
+      <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
         <button id="auth-nav-btn" onclick="openAuthModal()"
-          class="text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl transition">
+          class="text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 px-3 sm:px-3.5 py-2 rounded-xl transition whitespace-nowrap">
           Sign In
         </button>
 
         <button onclick="toggleCart(true)"
-          class="relative inline-flex items-center gap-2 bg-slate-900 hover:bg-orange-600 text-white text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl transition shadow-sm">
-          <span>🛒 Cart</span>
+          class="relative inline-flex items-center gap-1.5 sm:gap-2 bg-slate-900 hover:bg-orange-600 text-white text-xs sm:text-sm font-extrabold px-3 sm:px-4 py-2 rounded-xl transition shadow-sm whitespace-nowrap">
+          <span>🛒 <span class="hidden sm:inline">Cart</span></span>
           <span id="cart-badge" class="bg-orange-500 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
         </button>
 
         <button
-  id="push-bell-btn"
-  onclick="enablePushAlerts(currentUser || {})"
-  title="Enable Order Alerts"
-  aria-label="Enable Order Alerts"
-  class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-lg relative"
->
-  🔔
-</button>
+          id="push-bell-btn"
+          onclick="enablePushAlerts(currentUser || {})"
+          title="Enable Order Alerts"
+          aria-label="Enable Order Alerts"
+          class="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-base sm:text-lg relative shrink-0"
+        >
+          🔔
+        </button>
       </div>
     </div>
   </header>
+
+  <!-- ACTIVE DEPOT & SWITCH BRANCH BAR (Directly under navbar) -->
+  <div class="bg-slate-950 text-slate-300 text-xs py-2 px-3 sm:px-6 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-orange-500 font-bold whitespace-nowrap">📍 Active Depot:</span>
+        <span id="station-banner-name" class="font-bold text-white truncate">Loading depot...</span>
+        <span class="hidden sm:inline text-slate-500">•</span>
+        <a id="station-call-btn" href="tel:+254700123456" class="hidden sm:inline text-amber-400 hover:underline font-semibold whitespace-nowrap">
+          📞 Hotline: <span id="station-hotline">0700 123 456</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <label for="station-select" class="text-slate-400 font-semibold whitespace-nowrap">Switch Branch:</label>
+        <select id="station-select" onchange="changeStation(this.value)"
+          class="bg-slate-900 border border-slate-700 text-white font-bold rounded-lg px-2.5 py-1 max-w-[170px] sm:max-w-[220px] truncate focus:outline-none focus:border-orange-500">
+          <option value="">Loading branches...</option>
+        </select>
+      </div>
+    </div>
+  </div>
 
   <!-- HERO SECTION -->
   <section class="bg-slate-950 text-white py-12 sm:py-16 px-4 sm:px-6 relative overflow-hidden">
     <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
       <div class="lg:col-span-7 space-y-5">
         <div id="station-hero-pill"
-          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-400 text-xs font-extrabold">
+          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-400 text-[11px] sm:text-xs font-extrabold max-w-full">
           ⚡ Active Branch: SwiftFlame Depot • Digital Scale Verified
         </div>
 
@@ -112,15 +106,20 @@
           Order genuine sealed LPG refills or brand-new cylinders from <strong id="order-branch-name" class="text-white">your nearest depot</strong>. Pay seamlessly via M-Pesa Express or on delivery and track your rider live.
         </p>
 
-        <div class="flex flex-wrap items-center gap-3 pt-2">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 pt-2">
           <a href="#catalog"
-            class="bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-sm px-6 py-3.5 rounded-xl transition shadow-lg shadow-orange-600/25">
+            class="text-center bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-sm px-5 py-3.5 rounded-xl transition shadow-lg shadow-orange-600/25">
             🔥 Order Gas Now
           </a>
           <a href="#tracker"
-            class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm px-6 py-3.5 rounded-xl border border-slate-700 transition">
+            class="text-center bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm px-5 py-3.5 rounded-xl border border-slate-700 transition">
             🛵 Track Live Order
           </a>
+          <!-- PWA Install Button (Moved cleanly out of navbar) -->
+          <button id="pwaInstallBtn" onclick="triggerPwaInstall()"
+            class="col-span-2 sm:col-span-1 text-center text-sm font-extrabold bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 border border-orange-500/40 px-5 py-3.5 rounded-xl transition">
+            📲 Install App
+          </button>
         </div>
       </div>
 
