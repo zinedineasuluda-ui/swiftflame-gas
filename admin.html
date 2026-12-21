@@ -1817,7 +1817,7 @@
             playNewOrderChime();
             flashTabTitle('🔔 NEW GAS ORDER!');
             showToast(`🔔 New order received from ${payload.new?.customer_name || 'Customer'}!`);
-            await loadOrders();
+            await Promise.all([loadOrders(), loadInventory()]);
           }
         )
         .subscribe();
@@ -1905,7 +1905,7 @@
         }]);
         if (error) throw error;
 
-        await adjustStockInstant(brand, size, -1, 0);
+      
         closeWalkInOrderModal();
         showToast('✅ Walk-in / phone order logged & stock updated!');
         await loadOrders();
@@ -1935,9 +1935,7 @@
       const summaryLower = String(order.summary || '').toLowerCase();
       const matchedBrand = GAS_BRANDS.find(b => summaryLower.includes(b.toLowerCase()));
       const matchedSize = CYLINDER_SIZES.find(s => summaryLower.includes(s.size.toLowerCase()));
-      if (matchedBrand && matchedSize) {
-        await adjustStockInstant(matchedBrand, matchedSize.size, 1, 0);
-      }
+      
 
       showToast('↩️ Order cancelled & stock restored');
       await loadOrders();
