@@ -35,7 +35,8 @@
     }
     html.dark section,
     html.dark #settingsModalCard,
-    html.dark #adminLoginCard {
+    html.dark #adminLoginCard,
+    html.dark #walkInOrderModalCard {
       background-color: #0f172a !important;
       border-color: #1e293b !important;
       color: #f1f5f9 !important;
@@ -184,6 +185,100 @@
     </div>
   </div>
 
+  <!-- MANUAL PHONE / WALK-IN ORDER MODAL -->
+  <div id="walkInOrderModal" class="fixed inset-0 bg-slate-950/80 hidden items-center justify-center z-50 p-4">
+    <div id="walkInOrderModalCard" class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📞</span>
+          <h2 class="text-base font-extrabold text-slate-900">Log Phone / Walk-in Order</h2>
+        </div>
+        <button onclick="closeWalkInOrderModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <form onsubmit="submitWalkInOrder(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Customer Name *</label>
+            <input type="text" id="walkInName" required placeholder="e.g. Jane Wanjiku"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-orange-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Phone Number *</label>
+            <input type="tel" id="walkInPhone" required placeholder="0712345678"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-orange-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Delivery Address / Note *</label>
+          <input type="text" id="walkInAddress" required placeholder="e.g. Mihango Stage 4, Gate B"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Brand</label>
+            <select id="walkInBrand" onchange="updateWalkInPrice()"
+              class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-white focus:outline-none focus:border-orange-500">
+              <option value="TotalEnergies">TotalEnergies</option>
+              <option value="K-Gas">K-Gas</option>
+              <option value="ProGas">ProGas</option>
+              <option value="Afrigas">Afrigas</option>
+              <option value="Rubis Gas">Rubis Gas</option>
+              <option value="MenGas">MenGas</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Size</label>
+            <select id="walkInSize" onchange="updateWalkInPrice()"
+              class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-white focus:outline-none focus:border-orange-500">
+              <option value="6kg">6kg</option>
+              <option value="13kg" selected>13kg</option>
+              <option value="22.5kg">22.5kg</option>
+              <option value="50kg">50kg</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Type</label>
+            <select id="walkInType" onchange="updateWalkInPrice()"
+              class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-white focus:outline-none focus:border-orange-500">
+              <option value="refill">Refill</option>
+              <option value="new">New Cyl</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Total (KES)</label>
+            <input type="number" id="walkInTotal" required min="0"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold focus:outline-none focus:border-orange-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Payment Status</label>
+            <select id="walkInPayment"
+              class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-white focus:outline-none focus:border-orange-500">
+              <option value="pending">💵 Cash / COD</option>
+              <option value="paid">✅ M-Pesa Paid</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeWalkInOrderModal()"
+            class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100">
+            Cancel
+          </button>
+          <button type="submit" id="walkInSubmitBtn"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 transition">
+            + Create Order
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TOP NAVIGATION BAR -->
   <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -233,14 +328,14 @@
         </button>
 
         <button
-  id="push-bell-btn"
-  onclick="enablePushAlerts(currentUser || {})"
-  title="Enable Order Alerts"
-  aria-label="Enable Order Alerts"
-  class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-lg relative"
->
-  🔔
-</button>
+          id="push-bell-btn"
+          onclick="enablePushAlerts(currentUser || {})"
+          title="Enable Order Alerts"
+          aria-label="Enable Order Alerts"
+          class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-lg relative"
+        >
+          🔔
+        </button>
       </div>
     </div>
   </header>
@@ -252,6 +347,21 @@
 
   <!-- MAIN CONTENT -->
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8 flex-1">
+
+    <!-- LOW-STOCK ALERT BANNER -->
+    <div id="lowStockBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="flex items-start gap-2.5">
+        <span class="text-lg leading-none mt-0.5">⚠️</span>
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-rose-800">Low Cylinder Stock Alert</div>
+          <div id="lowStockDetails" class="text-xs font-semibold text-rose-700 mt-0.5"></div>
+        </div>
+      </div>
+      <button onclick="document.getElementById('brandTabs').scrollIntoView({behavior:'smooth'})"
+        class="self-start sm:self-auto text-xs font-extrabold px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition shrink-0">
+        Restock Now
+      </button>
+    </div>
 
     <!-- PIPELINE KPI CARDS -->
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -327,10 +437,16 @@
           </div>
           <p class="text-xs text-slate-500">Assigning a rider automatically dispatches the order &amp; texts the customer the rider's name and phone number.</p>
         </div>
-        <button onclick="refreshOrdersAndRiders()"
-          class="text-xs font-bold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
-          ↻ Refresh
-        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="openWalkInOrderModal()"
+            class="text-xs font-extrabold text-slate-950 bg-orange-500 hover:bg-orange-600 px-3 py-1.5 rounded-lg transition shadow-sm">
+            + New Phone Order
+          </button>
+          <button onclick="refreshOrdersAndRiders()"
+            class="text-xs font-bold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
+            ↻ Refresh
+          </button>
+        </div>
       </div>
 
       <div id="ordersList" class="space-y-3">
@@ -345,7 +461,17 @@
           <h2 class="text-lg font-extrabold text-slate-900">💰 Today's Rider Cash &amp; Empty Cylinder Reconciliation</h2>
           <p class="text-xs text-slate-500">Verify cash collected, M-Pesa confirmations, and empty swap cylinders returned by each rider today.</p>
         </div>
-        <span id="reconciliationDateBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-700">Today</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportOrdersCsv(true)"
+            class="text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-3 py-1 rounded-lg transition">
+            📥 Export Today CSV
+          </button>
+          <button onclick="window.print()"
+            class="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded-lg transition">
+            🖨️ Print Report
+          </button>
+          <span id="reconciliationDateBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-700">Today</span>
+        </div>
       </div>
 
       <div id="riderReconciliationGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -353,26 +479,42 @@
       </div>
     </section>
 
-    <!-- 30-DAY DELIVERY HISTORY ARCHIVE -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-lg font-extrabold text-slate-900">📦 Delivery History (30-Day Retention)</h2>
-            <span id="historyOrdersCountBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0</span>
-          </div>
-          <p class="text-xs text-slate-500">Completed deliveries are stored here for 30 days and automatically deleted afterwards.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <input type="text" id="historySearchInput" oninput="renderHistoryList()" placeholder="Search customer, phone, or #ID..."
-            class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-emerald-500" />
-        </div>
-      </div>
+    <!-- 30-DAY DELIVERY HISTORY TOGGLE (Hidden by default) -->
+    <div>
+      <button
+        id="toggle-admin-history-btn"
+        type="button"
+        onclick="toggleAdminHistory()"
+        class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm px-5 py-3.5 rounded-2xl border border-slate-700 transition shadow-sm"
+      >
+        <span class="flex items-center gap-2">
+          <span>📦 30-Day Delivery History</span>
+          <span id="historyOrdersCountBadge" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">0</span>
+        </span>
+        <span id="admin-history-toggle-label" class="text-xs font-bold text-orange-400">Show ▼</span>
+      </button>
 
-      <div id="historyList" class="space-y-2.5">
-        <div class="text-sm text-slate-400 py-4 text-center">No completed deliveries in the last 30 days.</div>
-      </div>
-    </section>
+      <section id="admin-history-panel" class="hidden mt-3 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Delivery History (30-Day Retention)</h2>
+            <p class="text-xs text-slate-500">Completed deliveries are stored here for 30 days and automatically deleted afterwards.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="historySearchInput" oninput="renderHistoryList()" placeholder="Search customer, phone, or #ID..."
+              class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-emerald-500" />
+            <button onclick="exportOrdersCsv(false)"
+              class="text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-3 py-1.5 rounded-lg transition whitespace-nowrap">
+              📥 Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div id="historyList" class="space-y-2.5 max-h-96 overflow-y-auto">
+          <div class="text-sm text-slate-400 py-4 text-center">No completed deliveries in the last 30 days.</div>
+        </div>
+      </section>
+    </div>
 
     <!-- RIDER MANAGEMENT SECTION -->
     <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
@@ -695,6 +837,7 @@
       await loadBranches();
       await loadRiders();
       await Promise.all([loadInventory(), loadOrders()]);
+      subscribeToNewOrders();
     }
 
     async function logoutAdmin() {
@@ -771,6 +914,7 @@
       updateActiveBranchBadge();
       await loadRiders();
       await Promise.all([loadInventory(), loadOrders()]);
+      subscribeToNewOrders();
     }
 
     async function refreshOrdersAndRiders() {
@@ -937,6 +1081,8 @@
           </div>
         `;
       }).join('');
+
+      renderLowStockBanner();
     }
 
     async function saveBrandPrices() {
@@ -1153,7 +1299,7 @@
       const expiredIds = await purgeExpiredHistoryOrders(rawOrders);
       const validOrders = rawOrders.filter(o => !expiredIds.includes(o.id));
 
-      liveOrdersData = validOrders.filter(o => !isDeliveredStatus(o.status));
+      liveOrdersData = validOrders.filter(o => !isDeliveredStatus(o.status) && String(o.status || '').toLowerCase() !== 'cancelled');
       historyOrdersData = validOrders.filter(o => isDeliveredStatus(o.status));
 
       updatePipelineKpis();
@@ -1211,8 +1357,9 @@
 
         const riderOptions = approvedRiders.map(r => {
           const rName = r.full_name || r.name || 'Rider';
+          const dutySuffix = isRiderOnDuty(r.id) ? '' : ' (Off-Duty)';
           const selected = String(r.id) === String(order.rider_id) ? 'selected' : '';
-          return `<option value="${r.id}" ${selected}>🛵 ${rName}</option>`;
+          return `<option value="${r.id}" ${selected}>🛵 ${rName}${dutySuffix}</option>`;
         }).join('');
 
         return `
@@ -1252,6 +1399,8 @@
                 class="text-xs font-bold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700">Dispatch</button>
               <button onclick="updateOrderStatus('${order.id}', 'delivered')"
                 class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Delivered</button>
+              ${!isPaid ? `<button onclick="markOrderPaidMpesa('${order.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200">Mark Paid</button>` : ''}
+              <button onclick="cancelOrderWithRestock('${order.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Cancel</button>
             </div>
           </div>
         `;
@@ -1380,6 +1529,16 @@
       }).join('');
     }
 
+    function toggleAdminHistory() {
+      const panel = document.getElementById('admin-history-panel');
+      const label = document.getElementById('admin-history-toggle-label');
+      if (!panel) return;
+
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      if (label) label.textContent = isHidden ? 'Hide ▲' : 'Show ▼';
+    }
+
     function renderHistoryList() {
       const container = document.getElementById('historyList');
       if (!container) return;
@@ -1447,7 +1606,6 @@
         .eq('id', orderId);
       if (error) { alert('❌ Failed to assign rider: ' + error.message); return; }
 
-      // Send customer automated SMS / WhatsApp with rider details
       supabaseClient.functions.invoke('notify-order-event', {
         body: {
           eventType: 'rider_dispatched',
@@ -1533,6 +1691,7 @@
         const name = rider.full_name || rider.name || 'Unnamed Rider';
         const phone = rider.phone || 'No phone';
         const plate = rider.bike_plate ? ` • 🏍️ ${rider.bike_plate}` : '';
+        const onDuty = isRiderOnDuty(rider.id);
         return `
           <div class="border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3 bg-white">
             <div class="min-w-0">
@@ -1543,7 +1702,10 @@
                 ${isApproved ? 'Active Rider' : 'Pending Approval'}
               </span>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+              <button onclick="toggleRiderDuty('${rider.id}')" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border ${onDuty ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-300'}">
+                ${onDuty ? '🟢 On Duty' : '⚪ Off-Duty'}
+              </button>
               ${!isApproved ? `<button onclick="approveRider('${rider.id}')" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Approve</button>` : ''}
               <button onclick="deleteRider('${rider.id}')" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Remove</button>
             </div>
@@ -1603,70 +1765,333 @@
     }
 
     // =========================================================================
-    // 8. BOOTSTRAP PORTAL
+    // 7B. ENHANCED OPERATIONS: LOW STOCK, SOUND ALERTS, WALK-INS, CANCEL,
+    //     M-PESA VERIFY, CSV EXPORT & RIDER SHIFT STATUS
     // =========================================================================
+    let adminRealtimeChannel = null;
+    let baseDocTitle = document.title;
+    let titleFlashTimer = null;
+
+    function playNewOrderChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (_) {}
+    }
+
+    function flashTabTitle(msg) {
+      clearInterval(titleFlashTimer);
+      let toggle = false;
+      titleFlashTimer = setInterval(() => {
+        document.title = toggle ? baseDocTitle : msg;
+        toggle = !toggle;
+      }, 900);
+      window.addEventListener('focus', () => {
+        clearInterval(titleFlashTimer);
+        document.title = baseDocTitle;
+      }, { once: true });
+    }
+
+    function subscribeToNewOrders() {
+      if (!selectedTenantId || typeof supabaseClient === 'undefined') return;
+      if (adminRealtimeChannel) supabaseClient.removeChannel(adminRealtimeChannel);
+
+      adminRealtimeChannel = supabaseClient
+        .channel('admin-orders-' + selectedTenantId)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'orders', filter: `tenant_id=eq.${selectedTenantId}` },
+          async (payload) => {
+            playNewOrderChime();
+            flashTabTitle('🔔 NEW GAS ORDER!');
+            showToast(`🔔 New order received from ${payload.new?.customer_name || 'Customer'}!`);
+            await loadOrders();
+          }
+        )
+        .subscribe();
+    }
+
+    function renderLowStockBanner() {
+      const banner = document.getElementById('lowStockBanner');
+      const details = document.getElementById('lowStockDetails');
+      if (!banner || !details) return;
+
+      const lowItems = inventoryData.filter(row => Number(row.full_count ?? 0) <= 5);
+      if (lowItems.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const preview = lowItems
+        .slice(0, 5)
+        .map(row => `${row.brand} ${normalizeSize(row)} (${Number(row.full_count ?? 0)} left)`)
+        .join(' • ');
+      const extra = lowItems.length > 5 ? ` +${lowItems.length - 5} more` : '';
+      details.textContent = `${lowItems.length} cylinder size${lowItems.length === 1 ? '' : 's'} running low: ${preview}${extra}`;
+      banner.classList.remove('hidden');
+    }
+
+    function openWalkInOrderModal() {
+      document.getElementById('walkInName').value = '';
+      document.getElementById('walkInPhone').value = '';
+      document.getElementById('walkInAddress').value = '';
+      document.getElementById('walkInPayment').value = 'pending';
+      updateWalkInPrice();
+      const modal = document.getElementById('walkInOrderModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWalkInOrderModal() {
+      const modal = document.getElementById('walkInOrderModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateWalkInPrice() {
+      const brand = document.getElementById('walkInBrand').value;
+      const size = document.getElementById('walkInSize').value;
+      const type = document.getElementById('walkInType').value;
+      const sizeMeta = CYLINDER_SIZES.find(s => s.size === size) || CYLINDER_SIZES[1];
+      const inv = inventoryData.find(row =>
+        String(row.tenant_id) === String(selectedTenantId) &&
+        (row.brand || '').toLowerCase() === brand.toLowerCase() &&
+        normalizeSize(row) === size.toLowerCase()
+      );
+      const price = type === 'refill'
+        ? Number(inv?.refill_price > 0 ? inv.refill_price : sizeMeta.refill)
+        : Number((inv?.new_cylinder_price ?? inv?.new_price) > 0 ? (inv.new_cylinder_price ?? inv.new_price) : sizeMeta.newCyl);
+      document.getElementById('walkInTotal').value = price;
+    }
+
+    async function submitWalkInOrder(e) {
+      e.preventDefault();
+      if (!selectedTenantId) return;
+
+      const btn = document.getElementById('walkInSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const brand = document.getElementById('walkInBrand').value;
+      const size = document.getElementById('walkInSize').value;
+      const type = document.getElementById('walkInType').value;
+      const total = Number(document.getElementById('walkInTotal').value) || 0;
+      const paymentStatus = document.getElementById('walkInPayment').value;
+      const summary = `${brand} ${size} (${type === 'refill' ? 'Refill' : 'New Cylinder'})`;
+
+      try {
+        const { error } = await supabaseClient.from('orders').insert([{
+          tenant_id: selectedTenantId,
+          customer_name: document.getElementById('walkInName').value.trim(),
+          customer_phone: document.getElementById('walkInPhone').value.trim(),
+          delivery_address: document.getElementById('walkInAddress').value.trim(),
+          summary,
+          total_amount: total,
+          payment_status: paymentStatus,
+          status: 'preparing',
+          stage: 2
+        }]);
+        if (error) throw error;
+
+        await adjustStockInstant(brand, size, -1, 0);
+        closeWalkInOrderModal();
+        showToast('✅ Walk-in / phone order logged & stock updated!');
+        await loadOrders();
+      } catch (err) {
+        alert('❌ Failed to log order: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '+ Create Order';
+      }
+    }
+
+    async function cancelOrderWithRestock(orderId) {
+      const order = liveOrdersData.find(o => String(o.id) === String(orderId));
+      if (!order) return;
+      if (!confirm(`Cancel order #${String(orderId).slice(0, 8).toUpperCase()} for ${order.customer_name || 'customer'} and restock 1 full cylinder?`)) return;
+
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ status: 'cancelled', stage: 0 })
+        .eq('id', orderId);
+
+      if (error) {
+        alert('❌ Failed to cancel order: ' + error.message);
+        return;
+      }
+
+      const summaryLower = String(order.summary || '').toLowerCase();
+      const matchedBrand = GAS_BRANDS.find(b => summaryLower.includes(b.toLowerCase()));
+      const matchedSize = CYLINDER_SIZES.find(s => summaryLower.includes(s.size.toLowerCase()));
+      if (matchedBrand && matchedSize) {
+        await adjustStockInstant(matchedBrand, matchedSize.size, 1, 0);
+      }
+
+      showToast('↩️ Order cancelled & stock restored');
+      await loadOrders();
+    }
+
+    async function markOrderPaidMpesa(orderId) {
+      const code = prompt('Enter M-Pesa confirmation code (optional, e.g. TJK48X9P2A):');
+      if (code === null) return;
+
+      const updates = { payment_status: 'paid' };
+      if (code.trim()) {
+        updates.mpesa_receipt = code.trim().toUpperCase();
+      }
+
+      const { error } = await supabaseClient
+        .from('orders')
+        .update(updates)
+        .eq('id', orderId);
+
+      if (error) {
+        alert('❌ Could not mark order as paid: ' + error.message);
+        return;
+      }
+      showToast(`✅ Marked as M-Pesa Paid${code.trim() ? ` (${code.trim().toUpperCase()})` : ''}`);
+      await loadOrders();
+    }
+
+    function exportOrdersCsv(todayOnly = false) {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+
+      let rows = [...historyOrdersData];
+      if (todayOnly) {
+        rows = rows.filter(o => new Date(o.delivered_at || o.created_at) >= startOfDay);
+      }
+
+      if (rows.length === 0) {
+        alert(todayOnly ? 'No completed deliveries yet today to export.' : 'No 30-day history orders to export.');
+        return;
+      }
+
+      const headers = ['Order ID', 'Date', 'Customer', 'Phone', 'Address', 'Summary', 'Total (KES)', 'Payment Status', 'Rider', 'Empty Returned'];
+      const csvLines = [headers.join(',')];
+
+      rows.forEach(o => {
+        const escape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        csvLines.push([
+          escape(o.id),
+          escape(new Date(o.delivered_at || o.created_at).toLocaleString('en-KE')),
+          escape(o.customer_name || ''),
+          escape(o.customer_phone || ''),
+          escape(o.delivery_address || o.location || ''),
+          escape(o.summary || ''),
+          Number(o.total_amount ?? o.total_price ?? 0),
+          escape(o.payment_status || 'pending'),
+          escape(o.rider_name || ''),
+          escape(o.empty_returned ? 'Yes' : 'No')
+        ].join(','));
+      });
+
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `swiftflame-${todayOnly ? 'today' : '30day'}-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📥 CSV report downloaded!');
+    }
+
+    function isRiderOnDuty(riderId) {
+      const map = JSON.parse(localStorage.getItem('swiftflame_rider_duty') || '{}');
+      return map[riderId] !== false;
+    }
+
+    function toggleRiderDuty(riderId) {
+      const map = JSON.parse(localStorage.getItem('swiftflame_rider_duty') || '{}');
+      map[riderId] = !isRiderOnDuty(riderId);
+      localStorage.setItem('swiftflame_rider_duty', JSON.stringify(map));
+      renderRidersList();
+      renderOrdersList();
+      showToast(map[riderId] ? '🟢 Rider marked On Duty' : '⚪ Rider marked Off-Duty');
+    }
+
+    // =========================================================================
+    // 8. BOOTSTRAP PORTAL & PUSH ALERTS
+    // =========================================================================
+    function setBellActiveUI() {
+      const bellBtn = document.getElementById('push-bell-btn');
+      if (bellBtn) {
+        bellBtn.classList.remove('bg-slate-100', 'text-slate-700', 'hover:bg-orange-100', 'hover:text-orange-600');
+        bellBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'text-emerald-700');
+      }
+    }
+
     applySavedAdminTheme();
     document.addEventListener('DOMContentLoaded', async () => {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        setBellActiveUI();
+      }
       const isAuthenticated = await checkAdminSession();
       if (isAuthenticated) {
         await unlockAdminPortal();
       }
     });
 
-
     const VAPID_PUBLIC_KEY = "BHrIL5BZi7itm8yO5UVE-N_DNg2To1rOMO6b35foSR51WGZeuNgcn-T3OXPQ45xjr5wxRWkvt5lQiRuVgm3HPy8";
 
-function urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
-}
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+    }
 
-async function enablePushAlerts(user = {}) {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-    alert("Push notifications are not supported on this browser.");
-    return;
-  }
+    async function enablePushAlerts(user = {}) {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        alert("Push notifications are not supported on this browser.");
+        return;
+      }
 
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    alert("Please allow notifications to receive live order alerts.");
-    return;
-  }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        alert("Please allow notifications to receive live order alerts.");
+        return;
+      }
 
-  const reg = await navigator.serviceWorker.ready;
-  const sub = await reg.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-  });
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
 
-  const json = sub.toJSON();
-  const { error } = await supabaseClient.from("push_subscriptions").upsert(
-    {
-      profile_id: user.id || null,
-      phone: user.phone || null,
-      role: user.role || "customer",
-      endpoint: json.endpoint,
-      p256dh: json.keys.p256dh,
-      auth: json.keys.auth,
-    },
-    { onConflict: "endpoint" }
-  );
+      const json = sub.toJSON();
+      const { error } = await supabaseClient.from("push_subscriptions").upsert(
+        {
+          profile_id: user.id || null,
+          phone: user.phone || null,
+          role: user.role || "manager",
+          endpoint: json.endpoint,
+          p256dh: json.keys.p256dh,
+          auth: json.keys.auth,
+        },
+        { onConflict: "endpoint" }
+      );
 
-  if (error) {
-    console.error("Failed to save push subscription:", error);
-    return;
-  }
+      if (error) {
+        console.error("Failed to save push subscription:", error);
+        return;
+      }
 
-  const bellBtn = document.getElementById('push-bell-btn');
-if (bellBtn) {
-  bellBtn.classList.remove('bg-slate-100', 'text-slate-700');
-  bellBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'text-emerald-700');
-}
-  alert("Push alerts enabled!");
-}
-
+      setBellActiveUI();
+      alert("Push alerts enabled!");
+    }
   </script>
 </body>
 </html>
