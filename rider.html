@@ -102,14 +102,14 @@
         </button>
 
         <button
-  id="push-bell-btn"
-  onclick="enablePushAlerts(currentUser || {})"
-  title="Enable Order Alerts"
-  aria-label="Enable Order Alerts"
-  class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-lg relative"
->
-  🔔
-</button>
+          id="push-bell-btn"
+          onclick="enablePushAlerts(currentRider || {})"
+          title="Enable Order Alerts"
+          aria-label="Enable Order Alerts"
+          class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-lg relative"
+        >
+          🔔
+        </button>
       </div>
     </div>
   </header>
@@ -166,6 +166,39 @@
       <div class="text-center text-slate-500 text-sm py-10">Loading assigned deliveries...</div>
     </section>
 
+    <!-- 30-DAY DELIVERY HISTORY TOGGLE -->
+    <div class="mt-6">
+      <button
+        id="toggle-history-btn"
+        type="button"
+        onclick="toggleRiderHistory()"
+        class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm px-4 py-3.5 rounded-xl border border-slate-700 transition"
+      >
+        <span>📅 30-Day Delivery History</span>
+        <span id="history-toggle-label" class="text-xs font-bold text-orange-400">Show ▼</span>
+      </button>
+
+      <!-- Hidden by default -->
+      <div
+        id="rider-history-panel"
+        class="hidden mt-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3"
+      >
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Last 30 Days</h3>
+            <p class="text-[11px] text-slate-500">Completed deliveries grouped by day</p>
+          </div>
+          <span id="history-month-total" class="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">
+            0 deliveries
+          </span>
+        </div>
+
+        <div id="rider-history-list" class="space-y-2.5 max-h-96 overflow-y-auto">
+          <p class="text-xs text-slate-400 text-center py-4">Tap to load your delivery history...</p>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <script src="db.js"></script>
@@ -210,6 +243,14 @@
     let completedTodayOrders = [];
     let currentTab = 'active';
     let riderRealtimeChannel = null;
+
+    function setBellActiveUI() {
+      const bellBtn = document.getElementById('push-bell-btn');
+      if (bellBtn) {
+        bellBtn.classList.remove('bg-slate-100', 'text-slate-700', 'hover:bg-orange-100', 'hover:text-orange-600');
+        bellBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'text-emerald-700');
+      }
+    }
 
     function showRiderToast(msg) {
       const el = document.getElementById('riderToast');
@@ -551,6 +592,9 @@
     // 4. BOOTSTRAP RIDER APP
     // =========================================================================
     document.addEventListener('DOMContentLoaded', async () => {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        setBellActiveUI();
+      }
       const isAuthenticated = await checkRiderSession();
       if (isAuthenticated) {
         await unlockRiderPortal();
@@ -606,16 +650,117 @@ async function enablePushAlerts(user = {}) {
       return;
     }
 
-    const bellBtn = document.getElementById('push-bell-btn');
-    if (bellBtn) {
-      bellBtn.classList.remove('bg-slate-100', 'text-slate-700');
-      bellBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'text-emerald-700');
-    }
-
+    setBellActiveUI();
     alert("Push alerts enabled!");
   } catch (err) {
     console.error("Push subscription error:", err);
     alert("Push setup failed: " + (err.message || err));
+  }
+}
+
+let historyLoaded = false;
+
+async function toggleRiderHistory() {
+  const panel = document.getElementById('rider-history-panel');
+  const label = document.getElementById('history-toggle-label');
+  if (!panel) return;
+
+  const isHidden = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !isHidden);
+  if (label) label.innerText = isHidden ? 'Hide ▲' : 'Show ▼';
+
+  if (isHidden) {
+    await loadRiderMonthlyHistory();
+  }
+}
+
+async function loadRiderMonthlyHistory() {
+  const listEl = document.getElementById('rider-history-list');
+  const totalBadge = document.getElementById('history-month-total');
+  if (!listEl) return;
+
+  listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">⏳ Loading last 30 days...</p>';
+
+  const rider = JSON.parse(localStorage.getItem('swiftflame_current_user') || 'null');
+  if (!rider) {
+    listEl.innerHTML = '<p class="text-xs text-red-500 text-center py-4">Please sign in as a rider first.</p>';
+    return;
+  }
+
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+  try {
+    let query = supabaseClient
+      .from('orders')
+      .select('id, created_at, summary, delivery_address, total_amount, status, stage, rider_id, rider_name')
+      .gte('created_at', thirtyDaysAgo.toISOString())
+      .or('status.eq.delivered,status.eq.completed,stage.eq.4')
+      .order('created_at', { ascending: false });
+
+    if (rider.id) {
+      query = query.eq('rider_id', rider.id);
+    } else if (rider.full_name) {
+      query = query.eq('rider_name', rider.full_name);
+    }
+
+    const { data: orders, error } = await query;
+
+    if (error) throw error;
+
+    if (!orders || orders.length === 0) {
+      if (totalBadge) totalBadge.innerText = '0 deliveries';
+      listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No completed deliveries in the last 30 days.</p>';
+      return;
+    }
+
+    if (totalBadge) {
+      totalBadge.innerText = orders.length + (orders.length === 1 ? ' delivery' : ' deliveries');
+    }
+
+    const grouped = {};
+    orders.forEach(order => {
+      const dateObj = new Date(order.created_at);
+      const dayKey = dateObj.toLocaleDateString('en-KE', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+      if (!grouped[dayKey]) grouped[dayKey] = [];
+      grouped[dayKey].push(order);
+    });
+
+    listEl.innerHTML = Object.entries(grouped).map(([day, dayOrders]) => {
+      const dayTotalAmt = dayOrders.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+
+      const itemsHtml = dayOrders.map(o => `
+        <div class="flex items-start justify-between gap-2 bg-white border border-slate-100 rounded-lg px-2.5 py-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 truncate">#${o.id} • ${o.summary || 'Gas Order'}</div>
+            <div class="text-[11px] text-slate-500 truncate">${o.delivery_address || ''}</div>
+          </div>
+          <div class="font-extrabold text-slate-800 whitespace-nowrap">
+            KES ${(Number(o.total_amount) || 0).toLocaleString()}
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-900">${day}</span>
+            <span class="text-[11px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full">
+              ${dayOrders.length} ${dayOrders.length === 1 ? 'delivery' : 'deliveries'} • KES ${dayTotalAmt.toLocaleString()}
+            </span>
+          </div>
+          <div class="space-y-1.5">${itemsHtml}</div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    console.error('History load error:', err);
+    listEl.innerHTML = `<p class="text-xs text-red-500 text-center py-4">Failed to load history: ${err.message}</p>`;
   }
 }
 </script>
