@@ -1893,6 +1893,7 @@
 
       try {
         const { error } = await supabaseClient.from('orders').insert([{
+          id: crypto.randomUUID(),
           tenant_id: selectedTenantId,
           customer_name: document.getElementById('walkInName').value.trim(),
           customer_phone: document.getElementById('walkInPhone').value.trim(),
