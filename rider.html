@@ -498,7 +498,8 @@
 
       container.innerHTML = list.map(order => {
         const shortId = String(order.id).toUpperCase();
-        const total = Number(order.total_amount ?? order.total_price ?? 0).toLocaleString();
+        const rawTotal = Number(order.total_amount ?? order.total_price ?? 0);
+        const total = rawTotal.toLocaleString();
         const isPaid = String(order.payment_status || '').toLowerCase() === 'paid';
         const isRefill = /refill/i.test(order.summary || '');
         const cleanPhone = String(order.customer_phone || '').replace(/\s+/g, '');
@@ -537,6 +538,33 @@
               </a>
             </div>
 
+            <!-- Inline M-Pesa STK Push Prompt (Editable Phone Number) -->
+            ${!isPaid ? `
+              <div class="pt-3 border-t border-slate-800 space-y-1.5">
+                <label for="stk-phone-${order.id}" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  M-Pesa Number (edit if someone else is paying)
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="stk-phone-${order.id}"
+                    type="tel"
+                    inputmode="numeric"
+                    value="${cleanPhone}"
+                    placeholder="e.g. 0712345678"
+                    class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500"
+                  />
+                  <button
+                    id="stk-btn-${order.id}"
+                    type="button"
+                    onclick="promptCustomerMpesa('${order.id}', ${rawTotal})"
+                    class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm transition shadow-lg shadow-emerald-600/20 whitespace-nowrap"
+                  >
+                    📲 Send Prompt (KES ${total})
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+
             ${!delivered ? `
               <div class="pt-2 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer select-none">
@@ -561,6 +589,53 @@
           </div>
         `;
       }).join('');
+    }
+
+    async function promptCustomerMpesa(orderId, amount) {
+      const inputEl = document.getElementById(`stk-phone-${orderId}`);
+      const rawPhone = (inputEl ? inputEl.value : '').trim();
+
+      let cleanPhone = rawPhone.replace(/\D/g, '');
+      if (cleanPhone.startsWith('0')) cleanPhone = '254' + cleanPhone.slice(1);
+      if (cleanPhone.startsWith('7') || cleanPhone.startsWith('1')) cleanPhone = '254' + cleanPhone;
+
+      if (cleanPhone.length !== 12) {
+        alert('Please enter a valid Kenyan M-Pesa number (e.g. 0712345678 or 254712345678).');
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      const btn = document.getElementById(`stk-btn-${orderId}`);
+      const originalText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Sending...';
+      }
+
+      try {
+        const { error } = await supabaseClient.functions.invoke('mpesa-stk-push', {
+          body: {
+            orderId,
+            phone: cleanPhone,
+            amount: Math.round(Number(amount))
+          }
+        });
+
+        if (error) throw error;
+
+        showRiderToast(`📲 M-Pesa prompt sent to ${cleanPhone}!`);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🔁 Resend Prompt';
+          btn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-extrabold text-xs sm:text-sm transition whitespace-nowrap';
+        }
+      } catch (err) {
+        alert('❌ Could not send M-Pesa prompt: ' + (err.message || err));
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText || `📲 Send Prompt (KES ${Number(amount).toLocaleString()})`;
+        }
+      }
     }
 
     async function completeRiderDelivery(orderId) {

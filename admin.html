@@ -36,7 +36,8 @@
     html.dark section,
     html.dark #settingsModalCard,
     html.dark #adminLoginCard,
-    html.dark #walkInOrderModalCard {
+    html.dark #walkInOrderModalCard,
+    html.dark #qrCodeModalCard {
       background-color: #0f172a !important;
       border-color: #1e293b !important;
       color: #f1f5f9 !important;
@@ -279,64 +280,120 @@
     </div>
   </div>
 
-  <!-- TOP NAVIGATION BAR -->
-  <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shrink-0 shadow-lg shadow-orange-500/20">
-          🔥
+  <!-- STATION QR CODE MODAL -->
+  <div id="qrCodeModal" class="fixed inset-0 bg-slate-950/80 hidden items-center justify-center z-50 p-4">
+    <div id="qrCodeModalCard" class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📱</span>
+          <h2 class="text-base font-extrabold text-slate-900">Station Order QR Code</h2>
         </div>
-        <div class="truncate">
-          <div class="font-extrabold text-base sm:text-lg tracking-tight text-amber-400 leading-tight truncate">
-            SwiftFlame Dispatch
+        <button onclick="closeQrModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div class="space-y-1">
+        <div id="qrBranchName" class="text-sm font-extrabold text-orange-600">Station Name</div>
+        <p class="text-xs text-slate-500">Customers scan this to order gas directly from this branch.</p>
+      </div>
+
+      <div class="flex justify-center p-4 bg-white rounded-2xl border border-slate-200">
+        <img id="qrCodeImage" src="" alt="Station QR Code" class="w-52 h-52 object-contain" />
+      </div>
+
+      <div class="text-[11px] font-mono bg-slate-100 text-slate-700 rounded-lg px-3 py-2 break-all" id="qrBranchLink"></div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="downloadQrCode()"
+          class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 transition">
+          📥 Download PNG
+        </button>
+        <button onclick="printQrPoster()"
+          class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white transition">
+          🖨️ Print Poster
+        </button>
+      </div>
+
+      <button onclick="copyQrLink()"
+        class="w-full py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+        🔗 Copy Order Link
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION BAR (Organized 2-Row on Phone, Single-Bar on Desktop) -->
+  <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 lg:py-0 lg:h-16 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 lg:gap-3">
+
+      <!-- ROW 1: Brand + Compact Icon Actions -->
+      <div class="flex items-center justify-between gap-2 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center font-extrabold text-slate-950 text-base sm:text-lg shrink-0 shadow-lg shadow-orange-500/20">
+            🔥
           </div>
-          <div class="text-[11px] text-slate-400 font-medium truncate" id="roleSubtitle">
-            Station Manager &amp; Rider Portal
+          <div class="truncate">
+            <div class="font-extrabold text-sm sm:text-lg tracking-tight text-amber-400 leading-tight truncate">
+              SwiftFlame Dispatch
+            </div>
+            <div class="text-[10px] sm:text-[11px] text-slate-400 font-medium truncate" id="roleSubtitle">
+              Station Manager Portal
+            </div>
           </div>
+        </div>
+
+        <!-- Mobile-friendly icon buttons -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openQrModal()" title="Station QR Code" aria-label="Station QR Code"
+            class="inline-flex items-center gap-1 text-xs font-bold text-slate-200 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-700 px-2.5 py-2 rounded-xl transition">
+            <span>📱</span>
+            <span class="hidden sm:inline">QR</span>
+          </button>
+
+          <button onclick="openSettingsModal()" title="Settings" aria-label="Settings"
+            class="inline-flex items-center gap-1 text-xs font-bold text-slate-200 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-700 px-2.5 py-2 rounded-xl transition">
+            <span>⚙️</span>
+            <span class="hidden sm:inline">Settings</span>
+          </button>
+
+          <button
+            id="push-bell-btn"
+            onclick="enablePushAlerts(currentUser || {})"
+            title="Enable Order Alerts"
+            aria-label="Enable Order Alerts"
+            class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-base relative"
+          >
+            🔔
+          </button>
+
+          <button onclick="logoutAdmin()" title="Sign Out"
+            class="text-[11px] sm:text-xs font-bold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 sm:px-3 py-2 rounded-xl transition whitespace-nowrap">
+            <span class="sm:hidden">Exit</span>
+            <span class="hidden sm:inline">Sign Out</span>
+          </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-        <button id="pwaInstallBtn" onclick="triggerPwaInstall()"
-          class="hidden text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 px-3 py-2 rounded-xl transition shadow-sm">
-          📲 Install App
-        </button>
-
-        <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
-          <span class="text-xs text-rose-400">📍</span>
+      <!-- ROW 2 (Phone) / INLINE (Desktop): Branch Selector + Install -->
+      <div class="flex items-center gap-2 w-full lg:w-auto">
+        <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 flex-1 lg:flex-initial min-w-0">
+          <span class="text-xs text-rose-400 shrink-0">📍</span>
           <span class="hidden md:inline text-xs text-slate-400 font-semibold">Station:</span>
           <select id="branchSelect" onchange="handleBranchChange(this.value)"
-            class="bg-transparent text-xs sm:text-sm font-bold text-white focus:outline-none cursor-pointer max-w-[140px] sm:max-w-[200px]">
+            class="bg-transparent text-xs sm:text-sm font-bold text-white focus:outline-none cursor-pointer w-full lg:w-auto lg:max-w-[200px] truncate">
             <option value="" class="text-slate-900">Loading branches...</option>
           </select>
         </div>
 
-        <button onclick="openSettingsModal()" title="Settings"
-          class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-700 px-3 py-2 rounded-xl transition">
-          <span>⚙️</span>
-          <span class="hidden sm:inline">Settings</span>
+        <button id="pwaInstallBtn" onclick="triggerPwaInstall()"
+          class="hidden text-[11px] sm:text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 px-3 py-2 rounded-xl transition shadow-sm whitespace-nowrap shrink-0">
+          📲 Install
         </button>
 
         <a href="index.html"
-          class="hidden lg:inline-flex items-center gap-1 text-xs font-semibold text-amber-400 hover:text-amber-300 bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl transition">
+          class="hidden lg:inline-flex items-center gap-1 text-xs font-semibold text-amber-400 hover:text-amber-300 bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl transition whitespace-nowrap">
           ↗ Customer Site
         </a>
-
-        <button onclick="logoutAdmin()"
-          class="text-xs font-bold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl transition">
-          Sign Out
-        </button>
-
-        <button
-          id="push-bell-btn"
-          onclick="enablePushAlerts(currentUser || {})"
-          title="Enable Order Alerts"
-          aria-label="Enable Order Alerts"
-          class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-600 transition text-lg relative"
-        >
-          🔔
-        </button>
       </div>
+
     </div>
   </header>
 
@@ -346,10 +403,10 @@
   </div>
 
   <!-- MAIN CONTENT -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8 flex-1">
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-8 flex-1">
 
     <!-- LOW-STOCK ALERT BANNER -->
-    <div id="lowStockBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div id="lowStockBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
       <div class="flex items-start gap-2.5">
         <span class="text-lg leading-none mt-0.5">⚠️</span>
         <div>
@@ -363,41 +420,41 @@
       </button>
     </div>
 
-    <!-- PIPELINE KPI CARDS -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Preparing</span>
-          <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+    <!-- PIPELINE KPI CARDS (Compact 3-column on Phone & Desktop) -->
+    <section class="grid grid-cols-3 gap-2 sm:gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-5 shadow-sm text-center sm:text-left">
+        <div class="flex items-center justify-center sm:justify-between gap-1">
+          <span class="text-[9px] sm:text-xs font-extrabold uppercase tracking-wider text-orange-600 truncate">Preparing</span>
+          <span class="hidden sm:inline-block w-2.5 h-2.5 rounded-full bg-orange-500"></span>
         </div>
-        <div id="kpiPreparing" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
-        <div class="text-xs text-slate-500 mt-1">Stages 1 &amp; 2 at depot</div>
+        <div id="kpiPreparing" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 sm:mt-2">0</div>
+        <div class="hidden sm:block text-xs text-slate-500 mt-1">Stages 1 &amp; 2 at depot</div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600">Out for Delivery</span>
-          <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+      <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-5 shadow-sm text-center sm:text-left">
+        <div class="flex items-center justify-center sm:justify-between gap-1">
+          <span class="text-[9px] sm:text-xs font-extrabold uppercase tracking-wider text-blue-600 truncate">On Route</span>
+          <span class="hidden sm:inline-block w-2.5 h-2.5 rounded-full bg-blue-500"></span>
         </div>
-        <div id="kpiOutForDelivery" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
-        <div class="text-xs text-slate-500 mt-1">Stage 3 out for delivery</div>
+        <div id="kpiOutForDelivery" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 sm:mt-2">0</div>
+        <div class="hidden sm:block text-xs text-slate-500 mt-1">Stage 3 out for delivery</div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">History (30 Days)</span>
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+      <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-5 shadow-sm text-center sm:text-left">
+        <div class="flex items-center justify-center sm:justify-between gap-1">
+          <span class="text-[9px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-600 truncate">30-Day Done</span>
+          <span class="hidden sm:inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
         </div>
-        <div id="kpiDelivered" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
-        <div class="text-xs text-slate-500 mt-1">Delivered &amp; retained 30 days</div>
+        <div id="kpiDelivered" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 sm:mt-2">0</div>
+        <div class="hidden sm:block text-xs text-slate-500 mt-1">Delivered &amp; retained 30 days</div>
       </div>
     </section>
 
     <!-- CYLINDER INVENTORY & BRANCH PRICING -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
         <div>
-          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
+          <h2 class="text-base sm:text-xl font-extrabold text-slate-900">
             Cylinder Inventory &amp; Pricing by Brand &amp; Size
           </h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -412,30 +469,30 @@
           </span>
 
           <button id="savePricesBtn" type="button" onclick="saveBrandPrices()"
-            class="text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 px-4 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5">
+            class="text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5">
             💾 Save Prices
           </button>
 
           <button type="button" onclick="restockAllInventory()"
-            class="text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl transition shadow-sm">
+            class="text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl transition shadow-sm">
             Restock All (25 Full)
           </button>
         </div>
       </div>
 
       <div id="brandTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-      <div id="inventoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      <div id="inventoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
     </section>
 
     <!-- LIVE STATION ORDERS (ACTIVE DISPATCH ONLY) -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div class="flex items-center gap-2">
-            <h2 class="text-lg font-extrabold text-slate-900">Live Station Orders</h2>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Live Station Orders</h2>
             <span id="liveOrdersCountBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">0</span>
           </div>
-          <p class="text-xs text-slate-500">Assigning a rider automatically dispatches the order &amp; texts the customer the rider's name and phone number.</p>
+          <p class="text-xs text-slate-500">Assigning a rider dispatches the order &amp; texts the customer the rider's details.</p>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="openWalkInOrderModal()"
@@ -455,11 +512,11 @@
     </section>
 
     <!-- RIDER CASH / M-PESA & EMPTY CYLINDER RECONCILIATION -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-extrabold text-slate-900">💰 Today's Rider Cash &amp; Empty Cylinder Reconciliation</h2>
-          <p class="text-xs text-slate-500">Verify cash collected, M-Pesa confirmations, and empty swap cylinders returned by each rider today.</p>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">💰 Today's Rider Cash &amp; Empty Cylinder Reconciliation</h2>
+          <p class="text-xs text-slate-500">Verify cash collected, M-Pesa confirmations, and empty swap cylinders returned today.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="exportOrdersCsv(true)"
@@ -485,7 +542,7 @@
         id="toggle-admin-history-btn"
         type="button"
         onclick="toggleAdminHistory()"
-        class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm px-5 py-3.5 rounded-2xl border border-slate-700 transition shadow-sm"
+        class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm px-4 sm:px-5 py-3.5 rounded-2xl border border-slate-700 transition shadow-sm"
       >
         <span class="flex items-center gap-2">
           <span>📦 30-Day Delivery History</span>
@@ -494,15 +551,15 @@
         <span id="admin-history-toggle-label" class="text-xs font-bold text-orange-400">Show ▼</span>
       </button>
 
-      <section id="admin-history-panel" class="hidden mt-3 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <section id="admin-history-panel" class="hidden mt-3 bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Delivery History (30-Day Retention)</h2>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Delivery History (30-Day Retention)</h2>
             <p class="text-xs text-slate-500">Completed deliveries are stored here for 30 days and automatically deleted afterwards.</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 w-full sm:w-auto">
             <input type="text" id="historySearchInput" oninput="renderHistoryList()" placeholder="Search customer, phone, or #ID..."
-              class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-emerald-500" />
+              class="flex-1 sm:flex-initial text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-emerald-500" />
             <button onclick="exportOrdersCsv(false)"
               class="text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-3 py-1.5 rounded-lg transition whitespace-nowrap">
               📥 Export CSV
@@ -517,11 +574,11 @@
     </div>
 
     <!-- RIDER MANAGEMENT SECTION -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-extrabold text-slate-900">Station Riders &amp; Approvals</h2>
-          <p class="text-xs text-slate-500">Add new delivery riders to this branch (auto-creates their Google &amp; Phone login profile), approve signups, or remove riders.</p>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Station Riders &amp; Approvals</h2>
+          <p class="text-xs text-slate-500">Add new delivery riders to this branch, toggle shift status, approve signups, or remove riders.</p>
         </div>
         <button onclick="refreshOrdersAndRiders()"
           class="self-start sm:self-auto text-xs font-bold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
@@ -967,10 +1024,10 @@
       const dirtyCount = Object.keys(pendingPriceEdits).length;
       if (dirtyCount > 0) {
         btn.innerHTML = `💾 Save Prices (${dirtyCount} Unsaved)`;
-        btn.className = 'text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-4 py-2 rounded-xl transition shadow-md animate-pulse flex items-center gap-1.5';
+        btn.className = 'text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-3.5 py-2 rounded-xl transition shadow-md animate-pulse flex items-center gap-1.5';
       } else {
         btn.innerHTML = '💾 Save Prices';
-        btn.className = 'text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 px-4 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5';
+        btn.className = 'text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5';
       }
     }
 
@@ -1890,17 +1947,16 @@
       const total = Number(document.getElementById('walkInTotal').value) || 0;
       const paymentStatus = document.getElementById('walkInPayment').value;
       const summary = `${brand} ${size} (${type === 'refill' ? 'Refill' : 'New Cylinder'})`;
+      const items = [{
+        brand,
+        size,
+        type,
+        qty: 1,
+        price: total,
+        name: summary
+      }];
 
       try {
-        const items = [{
-          brand,
-          size,
-          type,
-          qty: 1,
-          price: total,
-          name: `${brand} ${size} (${type === 'refill' ? 'Refill' : 'New Cylinder'})`
-        }];
-        
         const { error } = await supabaseClient.from('orders').insert([{
           id: crypto.randomUUID(),
           tenant_id: selectedTenantId,
@@ -1908,6 +1964,7 @@
           customer_phone: document.getElementById('walkInPhone').value.trim(),
           delivery_address: document.getElementById('walkInAddress').value.trim(),
           summary,
+          items,
           total_amount: total,
           payment_status: paymentStatus,
           status: 'preparing',
@@ -1915,10 +1972,9 @@
         }]);
         if (error) throw error;
 
-      
         closeWalkInOrderModal();
-        showToast('✅ Walk-in / phone order logged & stock updated!');
-        await loadOrders();
+        showToast('✅ Walk-in / phone order logged!');
+        await Promise.all([loadOrders(), loadInventory()]);
       } catch (err) {
         alert('❌ Failed to log order: ' + err.message);
       } finally {
@@ -1930,7 +1986,7 @@
     async function cancelOrderWithRestock(orderId) {
       const order = liveOrdersData.find(o => String(o.id) === String(orderId));
       if (!order) return;
-      if (!confirm(`Cancel order #${String(orderId).slice(0, 8).toUpperCase()} for ${order.customer_name || 'customer'} and restock 1 full cylinder?`)) return;
+      if (!confirm(`Cancel order #${String(orderId).slice(0, 8).toUpperCase()} for ${order.customer_name || 'customer'}?`)) return;
 
       const { error } = await supabaseClient
         .from('orders')
@@ -1942,13 +1998,8 @@
         return;
       }
 
-      const summaryLower = String(order.summary || '').toLowerCase();
-      const matchedBrand = GAS_BRANDS.find(b => summaryLower.includes(b.toLowerCase()));
-      const matchedSize = CYLINDER_SIZES.find(s => summaryLower.includes(s.size.toLowerCase()));
-      
-
       showToast('↩️ Order cancelled & stock restored');
-      await loadOrders();
+      await Promise.all([loadOrders(), loadInventory()]);
     }
 
     async function markOrderPaidMpesa(orderId) {
@@ -2028,6 +2079,102 @@
       renderRidersList();
       renderOrdersList();
       showToast(map[riderId] ? '🟢 Rider marked On Duty' : '⚪ Rider marked Off-Duty');
+    }
+
+    // =========================================================================
+    // 7C. STATION QR CODE GENERATOR
+    // =========================================================================
+    function getStationOrderUrl() {
+      const base = window.location.origin + window.location.pathname.replace(/admin\.html.*$/i, 'index.html');
+      return `${base}?branch=${encodeURIComponent(selectedTenantId || '')}`;
+    }
+
+    function openQrModal() {
+      if (!selectedTenantId) {
+        alert('Please select a station first.');
+        return;
+      }
+      const branch = tenantsList.find(t => String(t.id) === String(selectedTenantId));
+      const branchName = branch ? branch.name : 'SwiftFlame Station';
+      const orderUrl = getStationOrderUrl();
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(orderUrl)}`;
+
+      document.getElementById('qrBranchName').textContent = branchName;
+      document.getElementById('qrBranchLink').textContent = orderUrl;
+      document.getElementById('qrCodeImage').src = qrApiUrl;
+
+      const modal = document.getElementById('qrCodeModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeQrModal() {
+      const modal = document.getElementById('qrCodeModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyQrLink() {
+      const url = getStationOrderUrl();
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('🔗 Station order link copied!');
+      }).catch(() => {
+        prompt('Copy this link:', url);
+      });
+    }
+
+    async function downloadQrCode() {
+      const branch = tenantsList.find(t => String(t.id) === String(selectedTenantId));
+      const safeName = (branch?.name || 'station').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const qrUrl = document.getElementById('qrCodeImage').src;
+      try {
+        const res = await fetch(qrUrl);
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `swiftflame-qr-${safeName}.png`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('📥 QR code downloaded!');
+      } catch (_) {
+        window.open(qrUrl, '_blank');
+      }
+    }
+
+    function printQrPoster() {
+      const branch = tenantsList.find(t => String(t.id) === String(selectedTenantId));
+      const branchName = branch ? branch.name : 'SwiftFlame Station';
+      const qrUrl = document.getElementById('qrCodeImage').src;
+      const orderUrl = getStationOrderUrl();
+
+      const win = window.open('', '_blank', 'width=500,height=650');
+      win.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>QR Poster - ${branchName}</title>
+          <style>
+            body { font-family: Arial, sans-serif; text-align: center; padding: 40px 20px; color: #0f172a; }
+            .card { border: 4px solid #f97316; border-radius: 20px; padding: 30px; max-width: 380px; margin: 0 auto; }
+            h1 { margin: 0; color: #f97316; font-size: 26px; }
+            h2 { margin: 8px 0 20px; font-size: 18px; }
+            img { width: 260px; height: 260px; }
+            p { font-size: 13px; color: #475569; margin-top: 16px; }
+            .url { font-size: 10px; color: #64748b; word-break: break-all; margin-top: 8px; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <h1>🔥 SwiftFlame Gas</h1>
+            <h2>${branchName}</h2>
+            <img src="${qrUrl}" alt="QR Code" onload="window.print()" />
+            <p><strong>Scan to Order Gas Refill or New Cylinder</strong><br/>Fast doorstep delivery!</p>
+            <div class="url">${orderUrl}</div>
+          </div>
+        </body>
+        </html>
+      `);
+      win.document.close();
     }
 
     // =========================================================================
