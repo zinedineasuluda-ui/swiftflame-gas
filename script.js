@@ -279,11 +279,36 @@ async function changeStation(slug) {
     const callBtn = document.getElementById('station-call-btn');
     if (callBtn) callBtn.href = 'tel:+' + s.whatsapp.replace(/\D/g, '');
 
+    // 1. Render fallback local zones immediately so there's no blank flash
     const zonesGrid = document.getElementById('station-zones-grid');
-    if (zonesGrid) {
-        zonesGrid.innerHTML = s.zones.map(function (z) {
+    const renderZones = function (zonesList) {
+        if (!zonesGrid) return;
+        if (!zonesList || !zonesList.length) {
+            zonesGrid.innerHTML = '<div class="col-span-full text-slate-400">No active delivery zones listed yet.</div>';
+            return;
+        }
+        zonesGrid.innerHTML = zonesList.map(function (z) {
             return '<div class="bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200 font-semibold flex items-center gap-2">📍 ' + z + '</div>';
         }).join('');
+    };
+
+    renderZones(s.zones);
+
+    // 2. Fetch live delivery_zones from Supabase `tenants` table
+    try {
+        const tenantKey = s.tenantId || s.id || slug;
+        const { data, error } = await supabaseClient
+            .from('tenants')
+            .select('delivery_zones')
+            .eq(s.tenantId || s.id ? 'id' : 'slug', tenantKey)
+            .maybeSingle();
+
+        if (!error && Array.isArray(data?.delivery_zones) && data.delivery_zones.length > 0) {
+            s.zones = data.delivery_zones;
+            renderZones(data.delivery_zones);
+        }
+    } catch (err) {
+        console.warn('Could not sync delivery zones from cloud:', err.message);
     }
 
     await syncBranchPricesFromCloud(slug);
