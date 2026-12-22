@@ -48,7 +48,7 @@
       </div>
 
       <div>
-        <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Password / Login PIN</label>
         <input id="password" type="password" required minlength="6" placeholder="At least 6 characters"
           class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500" />
       </div>
@@ -79,7 +79,7 @@
       const ownerName = document.getElementById('ownerName').value.trim();
       const phone = document.getElementById('phone').value.trim();
       const location = document.getElementById('location').value.trim();
-      const email = document.getElementById('email').value.trim();
+      const email = document.getElementById('email').value.trim().toLowerCase();
       const password = document.getElementById('password').value;
 
       try {
@@ -92,41 +92,45 @@
         const userId = authData.user?.id;
         if (!userId) throw new Error('Could not create user account.');
 
-        // 2. Generate a URL-friendly slug and create the tenant row
-const slug = shopName
-  .toLowerCase()
-  .trim()
-  .replace(/[^a-z0-9]+/g, '-')
-  .replace(/(^-|-$)/g, '');
+        // 2. Generate a URL-friendly slug and create the tenant row with status = 'pending'
+        const slug = shopName
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)/g, '');
 
-const { data: tenant, error: tenantErr } = await supabaseClient
-  .from('tenants')
-  .insert({
-    name: shopName,
-    slug: slug,
-    owner_name: ownerName,
-    phone,
-    location,
-    status: 'pending',
-  })
-  .select('id')
-  .single();
-if (tenantErr) throw tenantErr;
+        const { data: tenant, error: tenantErr } = await supabaseClient
+          .from('tenants')
+          .insert({
+            name: shopName,
+            slug: slug,
+            owner_name: ownerName,
+            phone,
+            location,
+            status: 'pending',
+            is_active: false,
+          })
+          .select('id')
+          .single();
+        if (tenantErr) throw tenantErr;
 
-        // 3. Link user profile to this tenant (adjust table name if yours isn't 'profiles')
+        // 3. Link manager profile to this tenant (matches admin.html login requirements)
         const { error: profileErr } = await supabaseClient
           .from('profiles')
           .upsert({
             id: userId,
             tenant_id: tenant.id,
-            role: 'shop_admin',
+            role: 'manager',
             full_name: ownerName,
             phone,
+            email,
+            pin: password,
+            is_approved: false,
           });
         if (profileErr) throw profileErr;
 
         // Show success message
-        statusMsg.textContent = '✅ Application received! Your shop is pending superadmin approval. We will notify you once activated.';
+        statusMsg.textContent = '✅ Application received! Your shop is pending superadmin approval. Once approved, log in to admin.html with your phone number and password.';
         statusMsg.className = 'mt-4 rounded-lg p-3 text-sm bg-emerald-900/50 border border-emerald-700 text-emerald-200';
         e.target.reset();
       } catch (err) {

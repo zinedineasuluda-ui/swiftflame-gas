@@ -802,20 +802,33 @@
     }
 
     async function updateShopStatus(tenantId, newStatus) {
-      const { error } = await supabaseClient
+      const isApproved = newStatus === 'approved';
+
+      const { error: tenantErr } = await supabaseClient
         .from('tenants')
         .update({
           status: newStatus,
-          is_active: newStatus === 'approved'
+          is_active: isApproved
         })
         .eq('id', tenantId);
 
-      if (error) {
-        alert('❌ Failed to update shop status: ' + error.message);
+      if (tenantErr) {
+        alert('❌ Failed to update shop status: ' + tenantErr.message);
         return;
       }
 
-      showSuperToast(`✅ Shop marked as ${newStatus}.`);
+      // Also approve/unapprove the linked manager profile(s) so they can log in to admin.html
+      const { error: profileErr } = await supabaseClient
+        .from('profiles')
+        .update({ is_approved: isApproved })
+        .eq('tenant_id', tenantId);
+
+      if (profileErr) {
+        alert('⚠️ Shop updated, but failed to update manager profile approval: ' + profileErr.message);
+      } else {
+        showSuperToast(`✅ Shop marked as ${newStatus} & manager access updated.`);
+      }
+
       await loadAllTenants();
     }
 
