@@ -400,5 +400,35 @@
 
   <script src="db.js"></script>
   <script src="script.js"></script>
+  <script>
+    // Auto-select depot when a customer scans a station QR code (?branch=<tenant_id>)
+    (function autoSelectBranchFromQr() {
+      const qrBranchId = new URLSearchParams(window.location.search).get('branch');
+      if (!qrBranchId) return;
+
+      localStorage.setItem('swiftflame_selected_branch', qrBranchId);
+
+      let attempts = 0;
+      const timer = setInterval(() => {
+        attempts++;
+        const select = document.getElementById('station-select');
+        const hasOption = select && [...select.options].some(o => String(o.value) === String(qrBranchId));
+
+        if (hasOption) {
+          clearInterval(timer);
+          select.value = qrBranchId;
+          if (typeof changeStation === 'function') {
+            changeStation(qrBranchId);
+          } else {
+            select.dispatchEvent(new Event('change'));
+          }
+          // Uncomment to lock the dropdown after a QR scan:
+          // select.disabled = true;
+        } else if (attempts >= 40) {
+          clearInterval(timer);
+        }
+      }, 250);
+    })();
+  </script>
 </body>
 </html>
