@@ -390,7 +390,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-lg font-extrabold text-white">Licensed Gas Shops &amp; Subscriptions</h2>
-          <p class="text-xs text-slate-400">Expired shops auto-pause on load. Change plan tiers, renew +30 days, or inspect shop details.</p>
+          <p class="text-xs text-slate-400">Expired shops auto-pause on load. Approve pending sign-ups, change plan tiers, renew +30 days, or inspect shop details.</p>
         </div>
         <button onclick="loadAllTenants()"
           class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
@@ -704,7 +704,6 @@
     // 3. ENFORCE EXPIRY, LOAD SHOPS & STAFF, SUBSCRIPTION ACTIONS
     // =========================================================================
     async function loadAllTenants() {
-      // 1. Automatically pause any tenant whose subscription_expires_at has passed
       try {
         const { data: pausedCount } = await supabaseClient.rpc('enforce_tenant_subscriptions');
         if (Number(pausedCount) > 0) {
@@ -714,7 +713,6 @@
         console.warn('Subscription expiry RPC skipped:', err.message);
       }
 
-      // 2. Fetch fresh tenants & staff profiles
       const [tenantsRes, profilesRes] = await Promise.all([
         supabaseClient.from('tenants').select('*').order('created_at', { ascending: false }),
         supabaseClient.from('profiles').select('*')
@@ -733,7 +731,10 @@
 
     function updateSuperKpis() {
       const total = allTenants.length;
-      const activeList = allTenants.filter(t => Boolean(t.is_active ?? true));
+      const activeList = allTenants.filter(t => {
+        const status = String(t.status || '').toLowerCase();
+        return status !== 'pending' && status !== 'rejected' && Boolean(t.is_active ?? true);
+      });
       const activeCount = activeList.length;
 
       const monthlyRev = activeList.reduce((sum, t) => {
@@ -794,11 +795,28 @@
       showSuperToast(`💳 ${shopName} renewed (+${days}d) • Active until ${formatted}`);
       await loadAllTenants();
 
-      // If details modal is open for this shop, refresh it too
       const modal = document.getElementById('shopDetailsModal');
       if (modal && !modal.classList.contains('hidden')) {
         openShopDetailsModal(tenantId);
       }
+    }
+
+    async function updateShopStatus(tenantId, newStatus) {
+      const { error } = await supabaseClient
+        .from('tenants')
+        .update({
+          status: newStatus,
+          is_active: newStatus === 'approved'
+        })
+        .eq('id', tenantId);
+
+      if (error) {
+        alert('❌ Failed to update shop status: ' + error.message);
+        return;
+      }
+
+      showSuperToast(`✅ Shop marked as ${newStatus}.`);
+      await loadAllTenants();
     }
 
     function renderShopsList() {
@@ -811,7 +829,27 @@
       }
 
       container.innerHTML = allTenants.map(shop => {
-        const isActive = Boolean(shop.is_active ?? true);
+        const status = String(shop.status || 'approved').toLowerCase();
+        const isPending = status === 'pending';
+        const isRejected = status === 'rejected';
+        const isActive = !isPending && !isRejected && Boolean(shop.is_active ?? true);
+
+        const statusBadgeText = isPending
+          ? '⏳ Pending Approval'
+          : isRejected
+            ? '❌ Rejected'
+            : isActive
+              ? 'Active'
+              : 'Inactive / Suspended';
+
+        const statusBadgeClass = isPending
+          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : isRejected
+            ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+            : isActive
+              ? 'bg-emerald-500/20 text-emerald-400'
+              : 'bg-rose-500/20 text-rose-400';
+
         const normalizedPlan = normalizePlanValue(shop.subscription_plan || shop.plan);
         const subBadge = getSubscriptionBadgeInfo(shop.subscription_expires_at);
         const whatsapp = getShopWhatsApp(shop);
@@ -819,10 +857,10 @@
         const safeName = (shop.name || 'Shop').replace(/'/g, "\\'");
 
         const staff = allStaffProfiles.filter(p => String(p.tenant_id) === String(shop.id));
-        const manager = staff.find(p => ['manager', 'admin'].includes(String(p.role).toLowerCase())) || staff[0];
+        const manager = staff.find(p => ['manager', 'admin', 'shop_admin'].includes(String(p.role).toLowerCase())) || staff[0];
         const managerSummary = manager
           ? `👤 ${manager.full_name || 'Manager'} (${manager.phone || 'No phone'})`
-          : '👤 No manager linked';
+          : (shop.owner_name ? `👤 ${shop.owner_name} (${shop.phone || 'No phone'})` : '👤 No manager linked');
 
         const planSelectOptions = PLAN_OPTIONS.map(opt =>
           `<option value="${opt.value}" ${opt.value === normalizedPlan ? 'selected' : ''}>${opt.label}</option>`
@@ -830,13 +868,13 @@
 
         return `
           <div onclick="openShopDetailsModal('${shop.id}')"
-            class="cursor-pointer border ${isActive ? 'border-slate-800 hover:border-orange-500/50 bg-slate-950/60' : 'border-rose-900/50 hover:border-rose-500/60 bg-rose-950/10'} rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 transition">
+            class="cursor-pointer border ${isPending ? 'border-amber-500/50 hover:border-amber-400 bg-amber-950/10' : isActive ? 'border-slate-800 hover:border-orange-500/50 bg-slate-950/60' : 'border-rose-900/50 hover:border-rose-500/60 bg-rose-950/10'} rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 transition">
             <div class="space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-base font-extrabold text-white">${shop.name}</span>
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-400">/${shop.slug || ''}</span>
-                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">
-                  ${isActive ? 'Active' : 'Inactive / Suspended'}
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${statusBadgeClass}">
+                  ${statusBadgeText}
                 </span>
                 <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${subBadge.badgeClass}">
                   ${subBadge.text}
@@ -848,6 +886,17 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 shrink-0" onclick="event.stopPropagation()">
+              ${isPending ? `
+                <button onclick="updateShopStatus('${shop.id}', 'approved')"
+                  class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+                  ✅ Approve
+                </button>
+                <button onclick="updateShopStatus('${shop.id}', 'rejected')"
+                  class="text-xs font-extrabold px-3 py-2 rounded-xl bg-rose-900 hover:bg-rose-800 text-rose-200 border border-rose-700 transition">
+                  Reject
+                </button>
+              ` : ''}
+
               <select onchange="updateTenantPlan('${shop.id}', this.value)"
                 aria-label="Subscription Plan"
                 class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-extrabold text-amber-300 focus:outline-none focus:border-orange-500">
@@ -864,10 +913,12 @@
                 👁️ Details
               </button>
 
-              <button onclick="toggleTenantActive('${shop.id}', ${!isActive})"
-                class="text-xs font-extrabold px-3 py-2 rounded-xl transition ${isActive ? 'bg-amber-950/80 text-amber-300 border border-amber-800/70 hover:bg-amber-900' : 'bg-blue-600 text-white hover:bg-blue-500'}">
-                ${isActive ? 'Pause' : 'Activate'}
-              </button>
+              ${!isPending ? `
+                <button onclick="toggleTenantActive('${shop.id}', ${!isActive})"
+                  class="text-xs font-extrabold px-3 py-2 rounded-xl transition ${isActive ? 'bg-amber-950/80 text-amber-300 border border-amber-800/70 hover:bg-amber-900' : 'bg-blue-600 text-white hover:bg-blue-500'}">
+                  ${isActive ? 'Pause' : 'Activate'}
+                </button>
+              ` : ''}
 
               <button onclick="deleteGasShop('${shop.id}', '${safeName}', ${isActive})"
                 class="text-xs font-extrabold px-3 py-2 rounded-xl transition ${!isActive ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm' : 'bg-slate-800 hover:bg-rose-900/80 text-rose-300 border border-slate-700'}">
@@ -883,17 +934,19 @@
       const shop = allTenants.find(t => String(t.id) === String(tenantId));
       if (!shop) return;
 
-      const isActive = Boolean(shop.is_active ?? true);
+      const status = String(shop.status || 'approved').toLowerCase();
+      const isPending = status === 'pending';
+      const isRejected = status === 'rejected';
+      const isActive = !isPending && !isRejected && Boolean(shop.is_active ?? true);
       const subBadge = getSubscriptionBadgeInfo(shop.subscription_expires_at);
-      const safeName = (shop.name || 'Shop').replace(/'/g, "\\'");
 
       document.getElementById('detailShopTitle').textContent = shop.name || 'Gas Shop';
       document.getElementById('detailShopSlug').textContent = `Storefront Link: index.html?shop=${shop.slug || ''}`;
 
       const statusBadge = document.getElementById('detailShopStatus');
-      statusBadge.textContent = isActive ? 'Active' : 'Inactive / Suspended';
+      statusBadge.textContent = isPending ? 'Pending Approval' : isRejected ? 'Rejected' : isActive ? 'Active' : 'Inactive / Suspended';
       statusBadge.className = `text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
-        isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
+        isPending ? 'bg-amber-500/20 text-amber-300' : isRejected ? 'bg-rose-500/20 text-rose-400' : isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
       }`;
 
       const expiryBadge = document.getElementById('detailExpiryBadge');
@@ -935,7 +988,7 @@
       staffCountEl.textContent = `${staff.length} ${staff.length === 1 ? 'person' : 'people'}`;
       staffListEl.innerHTML = staff.map(person => {
         const roleLabel = String(person.role || 'staff').toUpperCase();
-        const isMgr = ['manager', 'admin'].includes(String(person.role).toLowerCase());
+        const isMgr = ['manager', 'admin', 'shop_admin'].includes(String(person.role).toLowerCase());
         return `
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="space-y-0.5">
@@ -1006,6 +1059,7 @@
             delivery_estates: shopEstates || null,
             subscription_plan: shopPlan,
             subscription_expires_at: initialExpiry,
+            status: 'approved',
             is_active: true
           }])
           .select()
@@ -1106,60 +1160,6 @@
         await unlockSuperAdminConsole();
       }
     });
-
-    async function loadPendingShops() {
-  const { data: shops, error } = await supabaseClient
-    .from('tenants')
-    .select('id, name, owner_name, phone, location, status, created_at')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    console.error('Error loading pending shops:', error.message);
-    return;
-  }
-
-  const container = document.getElementById('pendingShopsList');
-  if (!shops.length) {
-    container.innerHTML = '<p class="text-sm text-slate-400">No pending shop applications.</p>';
-    return;
-  }
-
-  container.innerHTML = shops.map(shop => `
-    <div class="flex items-center justify-between p-4 rounded-xl bg-slate-800 border border-slate-700 mb-3">
-      <div>
-        <div class="font-bold text-white">${shop.name}</div>
-        <div class="text-xs text-slate-400">${shop.owner_name || ''} • ${shop.phone || ''} • ${shop.location || ''}</div>
-      </div>
-      <div class="flex gap-2">
-        <button onclick="updateShopStatus('${shop.id}', 'approved')"
-          class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
-          Approve
-        </button>
-        <button onclick="updateShopStatus('${shop.id}', 'rejected')"
-          class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold">
-          Reject
-        </button>
-      </div>
-    </div>
-  `).join('');
-}
-
-async function updateShopStatus(tenantId, newStatus) {
-  const { error } = await supabaseClient
-    .from('tenants')
-    .update({ status: newStatus })
-    .eq('id', tenantId);
-
-  if (error) {
-    alert('❌ Failed to update shop status: ' + error.message);
-    return;
-  }
-
-  alert(`✅ Shop marked as ${newStatus}.`);
-  await loadPendingShops();
-}
-
   </script>
 </body>
 </html>
