@@ -66,7 +66,8 @@
       color: #94a3b8 !important;
     }
     html.dark input,
-    html.dark select {
+    html.dark select,
+    html.dark textarea {
       background-color: #020617 !important;
       color: #f8fafc !important;
       border-color: #334155 !important;
@@ -140,7 +141,7 @@
       </div>
 
       <!-- Theme Switcher -->
-      <div class="space-y-2"> 
+      <div class="space-y-2">
         <label class="block text-[11px] font-extrabold uppercase text-slate-500">Portal Appearance Theme</label>
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" id="themeBtnLight" onclick="setAdminTheme('light')"
@@ -320,7 +321,7 @@
     </div>
   </div>
 
-  <!-- TOP NAVIGATION BAR (Organized 2-Row on Phone, Single-Bar on Desktop) -->
+  <!-- TOP NAVIGATION BAR -->
   <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 lg:py-0 lg:h-16 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 lg:gap-3">
 
@@ -340,7 +341,6 @@
           </div>
         </div>
 
-        <!-- Mobile-friendly icon buttons -->
         <div class="flex items-center gap-1.5 shrink-0">
           <button onclick="openQrModal()" title="Station QR Code" aria-label="Station QR Code"
             class="inline-flex items-center gap-1 text-xs font-bold text-slate-200 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-700 px-2.5 py-2 rounded-xl transition">
@@ -405,6 +405,44 @@
   <!-- MAIN CONTENT -->
   <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-8 flex-1">
 
+    <!-- FIRST-TIME SHOP SETUP BANNER (Auto-hides once complete) -->
+    <section id="shopSetupCard" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-amber-900">🚀 Complete Your Shop Setup</h2>
+          <p class="text-xs text-amber-800 mt-0.5">
+            Save your WhatsApp dispatch number, M-Pesa Till/Paybill, and delivery zones so customers can start ordering.
+          </p>
+        </div>
+        <button type="button" onclick="document.getElementById('shopSetupCard').classList.add('hidden')"
+          class="text-xs text-amber-700 hover:text-amber-950 font-bold">✕</button>
+      </div>
+
+      <form onsubmit="saveShopSetup(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-amber-900 mb-1">WhatsApp Dispatch Number *</label>
+          <input id="setupWhatsapp" type="text" required placeholder="e.g. 254712345678"
+            class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-amber-900 mb-1">M-Pesa Till / Paybill *</label>
+          <input id="setupMpesa" type="text" required placeholder="e.g. 123456"
+            class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-amber-900 mb-1">Delivery Estates / Zones *</label>
+          <input id="setupEstates" type="text" required placeholder="e.g. Mihango, Utawala, Kayole"
+            class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+        </div>
+        <div class="sm:col-span-3 flex justify-end">
+          <button type="submit" id="saveSetupBtn"
+            class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs transition shadow-sm">
+            Save Shop Details
+          </button>
+        </div>
+      </form>
+    </section>
+
     <!-- LOW-STOCK ALERT BANNER -->
     <div id="lowStockBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
       <div class="flex items-start gap-2.5">
@@ -420,7 +458,7 @@
       </button>
     </div>
 
-    <!-- PIPELINE KPI CARDS (Compact 3-column on Phone & Desktop) -->
+    <!-- PIPELINE KPI CARDS -->
     <section class="grid grid-cols-3 gap-2 sm:gap-4">
       <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-5 shadow-sm text-center sm:text-left">
         <div class="flex items-center justify-center sm:justify-between gap-1">
@@ -484,7 +522,7 @@
       <div id="inventoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
     </section>
 
-    <!-- LIVE STATION ORDERS (ACTIVE DISPATCH ONLY) -->
+    <!-- LIVE STATION ORDERS -->
     <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -511,7 +549,7 @@
       </div>
     </section>
 
-    <!-- RIDER CASH / M-PESA & EMPTY CYLINDER RECONCILIATION -->
+    <!-- RIDER RECONCILIATION -->
     <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -536,7 +574,7 @@
       </div>
     </section>
 
-    <!-- 30-DAY DELIVERY HISTORY TOGGLE (Hidden by default) -->
+    <!-- 30-DAY DELIVERY HISTORY TOGGLE -->
     <div>
       <button
         id="toggle-admin-history-btn"
@@ -621,123 +659,123 @@
       </div>
     </section>
 
+    <!-- M-PESA STK PUSH SETTINGS -->
     <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-  <div class="flex items-start justify-between gap-2">
-    <div>
-      <h2 class="text-base font-extrabold text-slate-900">📲 M-Pesa STK Push Settings</h2>
-      <p class="text-xs text-slate-500">Connect your shop's Safaricom Daraja credentials so riders can prompt customers directly to your Till or Paybill.</p>
-    </div>
-    <span id="mpesaConfigStatus" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">
-      Not configured
-    </span>
-  </div>
-
-  <form onsubmit="saveShopMpesaSettings(event)" class="space-y-3">
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Environment</label>
-        <select id="mpesaEnv" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-500">
-          <option value="sandbox">Sandbox (Testing)</option>
-          <option value="production">Production (Live)</option>
-        </select>
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">📲 M-Pesa STK Push Settings</h2>
+          <p class="text-xs text-slate-500">Connect your shop's Safaricom Daraja credentials so riders can prompt customers directly to your Till or Paybill.</p>
+        </div>
+        <span id="mpesaConfigStatus" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">
+          Not configured
+        </span>
       </div>
 
-      <div>
-        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Account Type</label>
-        <select id="mpesaTxType" onchange="togglePartyBField()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-500">
-          <option value="CustomerBuyGoodsOnline">Buy Goods (Till Number)</option>
-          <option value="CustomerPayBillOnline">Paybill</option>
-        </select>
+      <form onsubmit="saveShopMpesaSettings(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Environment</label>
+            <select id="mpesaEnv" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-500">
+              <option value="sandbox">Sandbox (Testing)</option>
+              <option value="production">Production (Live)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Account Type</label>
+            <select id="mpesaTxType" onchange="togglePartyBField()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-500">
+              <option value="CustomerBuyGoodsOnline">Buy Goods (Till Number)</option>
+              <option value="CustomerPayBillOnline">Paybill</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="accountRefWrap" class="hidden">
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">
+            Paybill Account Number (optional)
+          </label>
+          <input type="text" id="mpesaAccountRef" maxlength="12" placeholder="Leave blank to use Order ID"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+          <p class="text-[11px] text-slate-400 mt-1">Required for bank Paybills (e.g. Equity 247247 / KCB 522522). Max 12 chars.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="shortcodeLabel" class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Store / Head Office Number</label>
+            <input type="text" id="mpesaShortcode" required placeholder="e.g. 174379"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div id="partyBWrap">
+            <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Till Number (Party B)</label>
+            <input type="text" id="mpesaPartyB" placeholder="Till customers see when paying"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Consumer Key</label>
+            <input type="password" id="mpesaConsumerKey" required placeholder="Paste from Daraja"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Consumer Secret</label>
+            <input type="password" id="mpesaConsumerSecret" required placeholder="Paste from Daraja"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Lipa Na M-Pesa Passkey</label>
+          <input type="password" id="mpesaPasskey" required placeholder="Paste Daraja Passkey"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="toggleMpesaSecrets()" class="text-xs font-bold text-slate-500 hover:text-slate-800">
+            👁️ Show / Hide Keys
+          </button>
+          <button type="submit" id="saveMpesaBtn"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl transition shadow-sm">
+            Save M-Pesa Settings
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ACTIVE DELIVERY ZONES -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">📍 Active Delivery Zones</h3>
+          <p class="text-xs text-slate-500">Add estates or areas your riders cover (customers see these on your storefront).</p>
+        </div>
+        <span id="zonesCountBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 whitespace-nowrap">
+          0 zones
+        </span>
       </div>
-    </div>
 
-    <!-- Show when Paybill is selected -->
-<div id="accountRefWrap" class="hidden">
-  <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">
-    Paybill Account Number (optional)
-  </label>
-  <input type="text" id="mpesaAccountRef" maxlength="12" placeholder="Leave blank to use Order ID"
-    class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
-  <p class="text-[11px] text-slate-400 mt-1">Required for bank Paybills (e.g. Equity 247247 / KCB 522522). Max 12 chars.</p>
-</div>
+      <form onsubmit="saveShopDeliveryZones(event)" class="space-y-3">
+        <div>
+          <label for="shopDeliveryZones" class="block text-xs font-extrabold uppercase text-slate-500 mb-1">
+            Delivery Zones (comma-separated)
+          </label>
+          <textarea id="shopDeliveryZones" rows="3"
+            placeholder="e.g. Mihango, Utawala, Ruai, Embakasi, Donholm"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-orange-500"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">Separate each estate or area with a comma.</p>
+        </div>
 
+        <div id="zonesPreview" class="flex flex-wrap gap-1.5"></div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <label id="shortcodeLabel" class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Store / Head Office Number</label>
-        <input type="text" id="mpesaShortcode" required placeholder="e.g. 174379"
-          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
-      </div>
-
-      <div id="partyBWrap">
-        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Till Number (Party B)</label>
-        <input type="text" id="mpesaPartyB" placeholder="Till customers see when paying"
-          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Consumer Key</label>
-        <input type="password" id="mpesaConsumerKey" required placeholder="Paste from Daraja"
-          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
-      </div>
-
-      <div>
-        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Consumer Secret</label>
-        <input type="password" id="mpesaConsumerSecret" required placeholder="Paste from Daraja"
-          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
-      </div>
-    </div>
-
-    <div>
-      <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Lipa Na M-Pesa Passkey</label>
-      <input type="password" id="mpesaPasskey" required placeholder="Paste Daraja Passkey"
-        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
-    </div>
-
-    <div class="flex items-center justify-between pt-2">
-      <button type="button" onclick="toggleMpesaSecrets()" class="text-xs font-bold text-slate-500 hover:text-slate-800">
-        👁️ Show / Hide Keys
-      </button>
-      <button type="submit" id="saveMpesaBtn"
-        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl transition shadow-sm">
-        Save M-Pesa Settings
-      </button>
-    </div>
-  </form>
-</section>
-
-<div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-  <div class="flex items-center justify-between gap-2">
-    <div>
-      <h3 class="text-base font-extrabold text-slate-900">📍 Active Delivery Zones</h3>
-      <p class="text-xs text-slate-500">Add estates or areas your riders cover (customers see these on your storefront).</p>
-    </div>
-    <span id="zonesCountBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 whitespace-nowrap">
-      0 zones
-    </span>
-  </div>
-
-  <form onsubmit="saveShopDeliveryZones(event)" class="space-y-3">
-    <div>
-      <label for="shopDeliveryZones" class="block text-xs font-extrabold uppercase text-slate-500 mb-1">
-        Delivery Zones (comma-separated)
-      </label>
-      <textarea id="shopDeliveryZones" rows="3"
-        placeholder="e.g. Mihango, Utawala, Ruai, Embakasi, Donholm"
-        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-orange-500"></textarea>
-      <p class="text-[11px] text-slate-400 mt-1">Separate each estate or area with a comma.</p>
-    </div>
-
-    <div id="zonesPreview" class="flex flex-wrap gap-1.5"></div>
-
-    <button id="saveZonesBtn" type="submit"
-      class="bg-slate-900 hover:bg-orange-600 text-white font-extrabold text-sm px-5 py-2.5 rounded-xl transition">
-      Save Delivery Zones
-    </button>
-  </form>
-</div>
+        <button id="saveZonesBtn" type="submit"
+          class="bg-slate-900 hover:bg-orange-600 text-white font-extrabold text-sm px-5 py-2.5 rounded-xl transition">
+          Save Delivery Zones
+        </button>
+      </form>
+    </section>
 
   </main>
 
@@ -1011,7 +1049,13 @@
       renderBrandTabs();
       await loadBranches();
       await loadRiders();
-      await Promise.all([loadInventory(), loadOrders()]);
+      await Promise.all([
+        loadInventory(),
+        loadOrders(),
+        loadShopSetup(),
+        loadShopMpesaSettings(),
+        loadShopDeliveryZones()
+      ]);
       subscribeToNewOrders();
     }
 
@@ -1088,7 +1132,13 @@
       localStorage.setItem('swiftflame_admin_branch', newTenantId);
       updateActiveBranchBadge();
       await loadRiders();
-      await Promise.all([loadInventory(), loadOrders()]);
+      await Promise.all([
+        loadInventory(),
+        loadOrders(),
+        loadShopSetup(),
+        loadShopMpesaSettings(),
+        loadShopDeliveryZones()
+      ]);
       subscribeToNewOrders();
     }
 
@@ -1389,44 +1439,44 @@
 
     async function restockAllInventory() {
       if (!selectedTenantId) return;
-      const missingRows = [];
-      const existingIds = [];
+      if (!confirm('Restock all brands and sizes to 25 Full cylinders for this branch?')) return;
 
-      GAS_BRANDS.forEach(brand => {
-        CYLINDER_SIZES.forEach(s => {
-          const match = inventoryData.find(row =>
-            String(row.tenant_id) === String(selectedTenantId) &&
-            (row.brand || '').toLowerCase() === brand.toLowerCase() &&
-            normalizeSize(row) === s.size.toLowerCase()
-          );
-          if (match) {
-            existingIds.push(match.id);
-          } else {
-            missingRows.push({
-              tenant_id: selectedTenantId,
-              brand,
-              cylinder_size: s.size,
-              size_kg: parseFloat(s.size),
-              refill_price: s.refill,
-              new_price: s.newCyl,
-              new_cylinder_price: s.newCyl,
-              full_count: 25,
-              empty_count: 5
-            });
+      try {
+        for (const brand of GAS_BRANDS) {
+          for (const sizeMeta of CYLINDER_SIZES) {
+            const existing = inventoryData.find(row =>
+              String(row.tenant_id) === String(selectedTenantId) &&
+              (row.brand || '').toLowerCase() === brand.toLowerCase() &&
+              normalizeSize(row) === sizeMeta.size.toLowerCase()
+            );
+
+            if (existing) {
+              await supabaseClient
+                .from('inventory')
+                .update({ full_count: 25 })
+                .eq('id', existing.id);
+            } else {
+              await supabaseClient
+                .from('inventory')
+                .insert([{
+                  tenant_id: selectedTenantId,
+                  brand,
+                  cylinder_size: sizeMeta.size,
+                  size_kg: parseFloat(sizeMeta.size),
+                  refill_price: sizeMeta.refill,
+                  new_price: sizeMeta.newCyl,
+                  new_cylinder_price: sizeMeta.newCyl,
+                  full_count: 25,
+                  empty_count: 0
+                }]);
+            }
           }
-        });
-      });
-
-      if (existingIds.length > 0) {
-        const { error } = await supabaseClient.from('inventory').update({ full_count: 25 }).in('id', existingIds);
-        if (error) { alert('❌ Failed to restock: ' + error.message); return; }
+        }
+        await loadInventory();
+        showToast('✅ All cylinder brands restocked to 25 Full!');
+      } catch (err) {
+        alert('❌ Failed to restock inventory: ' + err.message);
       }
-      if (missingRows.length > 0) {
-        const { error } = await supabaseClient.from('inventory').insert(missingRows);
-        if (error) { alert('❌ Failed to initialize stock: ' + error.message); return; }
-      }
-      await loadInventory();
-      showToast('✅ All brands restocked to 25 Full cylinders!');
     }
 
     // =========================================================================
@@ -2366,190 +2416,255 @@
       alert("Push alerts enabled!");
     }
 
+    // =========================================================================
+    // 9. FIRST-TIME SHOP SETUP, M-PESA & DELIVERY ZONES
+    // =========================================================================
+    async function loadShopSetup() {
+      const tenantId = currentUser?.tenant_id || selectedTenantId;
+      if (!tenantId) return;
+
+      const { data: tenant, error } = await supabaseClient
+        .from('tenants')
+        .select('whatsapp_number, mpesa_till, delivery_estates, delivery_zones, phone')
+        .eq('id', tenantId)
+        .maybeSingle();
+
+      if (error || !tenant) return;
+
+      const zonesText = Array.isArray(tenant.delivery_zones) && tenant.delivery_zones.length > 0
+        ? tenant.delivery_zones.join(', ')
+        : (tenant.delivery_estates || '');
+
+      document.getElementById('setupWhatsapp').value = tenant.whatsapp_number || tenant.phone || '';
+      document.getElementById('setupMpesa').value = tenant.mpesa_till || '';
+      document.getElementById('setupEstates').value = zonesText;
+
+      const isIncomplete = !tenant.whatsapp_number || !tenant.mpesa_till || !zonesText;
+      const card = document.getElementById('shopSetupCard');
+      if (card) card.classList.toggle('hidden', !isIncomplete);
+    }
+
+    async function saveShopSetup(e) {
+      e.preventDefault();
+      const tenantId = currentUser?.tenant_id || selectedTenantId;
+      if (!tenantId) return;
+
+      const btn = document.getElementById('saveSetupBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const whatsapp = document.getElementById('setupWhatsapp').value.trim();
+      const mpesa = document.getElementById('setupMpesa').value.trim();
+      const rawZones = document.getElementById('setupEstates').value;
+      const zones = [...new Set(rawZones.split(',').map(z => z.trim()).filter(Boolean))];
+
+      const { error } = await supabaseClient
+        .from('tenants')
+        .update({
+          whatsapp_number: whatsapp,
+          mpesa_till: mpesa,
+          delivery_estates: zones.join(', '),
+          delivery_zones: zones
+        })
+        .eq('id', tenantId);
+
+      btn.disabled = false;
+      btn.textContent = 'Save Shop Details';
+
+      if (error) {
+        alert('❌ Could not save shop details: ' + error.message);
+        return;
+      }
+
+      document.getElementById('shopSetupCard').classList.add('hidden');
+      showToast('✅ Shop details saved! Now add your cylinder stock & prices below.');
+      await loadShopDeliveryZones();
+    }
+
     function togglePartyBField() {
-  const txType = document.getElementById('mpesaTxType').value;
-  const partyBWrap = document.getElementById('partyBWrap');
-  const accountRefWrap = document.getElementById('accountRefWrap');
-  const label = document.getElementById('shortcodeLabel');
+      const txType = document.getElementById('mpesaTxType').value;
+      const partyBWrap = document.getElementById('partyBWrap');
+      const accountRefWrap = document.getElementById('accountRefWrap');
+      const label = document.getElementById('shortcodeLabel');
 
-  if (txType === 'CustomerPayBillOnline') {
-    partyBWrap.classList.add('hidden');
-    accountRefWrap.classList.remove('hidden');
-    label.textContent = 'Paybill Number';
-  } else {
-    partyBWrap.classList.remove('hidden');
-    accountRefWrap.classList.add('hidden');
-    label.textContent = 'Store / Head Office Number';
-  }
-}
+      if (txType === 'CustomerPayBillOnline') {
+        partyBWrap.classList.add('hidden');
+        accountRefWrap.classList.remove('hidden');
+        label.textContent = 'Paybill Number';
+      } else {
+        partyBWrap.classList.remove('hidden');
+        accountRefWrap.classList.add('hidden');
+        label.textContent = 'Store / Head Office Number';
+      }
+    }
 
-function toggleMpesaSecrets() {
-  ['mpesaConsumerKey', 'mpesaConsumerSecret', 'mpesaPasskey'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.type = el.type === 'password' ? 'text' : 'password';
-  });
-}
+    function toggleMpesaSecrets() {
+      ['mpesaConsumerKey', 'mpesaConsumerSecret', 'mpesaPasskey'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.type = el.type === 'password' ? 'text' : 'password';
+      });
+    }
 
-async function loadShopMpesaSettings() {
-  const tenantId = currentUser?.tenant_id; // adjust if your admin.html uses a different variable
-  if (!tenantId) return;
+    async function loadShopMpesaSettings() {
+      const tenantId = currentUser?.tenant_id || selectedTenantId;
+      if (!tenantId) return;
 
-  const { data: tenant } = await supabaseClient
-  .from('tenants')
-  .select('name, status')
-  .eq('id', currentUser.tenant_id)
-  .maybeSingle();
+      const { data: tenant } = await supabaseClient
+        .from('tenants')
+        .select('name, status')
+        .eq('id', tenantId)
+        .maybeSingle();
 
-if (tenant && tenant.status !== 'approved') {
-  document.body.innerHTML = `
-    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:sans-serif;padding:20px;text-align:center;">
-      <div style="max-width:420px;background:#1e293b;padding:32px;border-radius:16px;border:1px solid #334155;">
-        <div style="font-size:40px;margin-bottom:12px;">⏳</div>
-        <h2 style="font-size:20px;font-weight:700;margin-bottom:8px;">Approval Pending</h2>
-        <p style="color:#94a3b8;font-size:14px;line-height:1.5;">
-          <strong>${tenant.name}</strong> is currently <strong>${tenant.status}</strong>.
-          Once the SwiftFlame superadmin approves your shop, you can log in here to set up M-Pesa and add riders.
-        </p>
-      </div>
-    </div>`;
-  throw new Error('Tenant not approved');
-}
+      if (tenant && tenant.status && tenant.status !== 'approved') {
+        document.body.innerHTML = `
+          <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:sans-serif;padding:20px;text-align:center;">
+            <div style="max-width:420px;background:#1e293b;padding:32px;border-radius:16px;border:1px solid #334155;">
+              <div style="font-size:40px;margin-bottom:12px;">⏳</div>
+              <h2 style="font-size:20px;font-weight:700;margin-bottom:8px;">Approval Pending</h2>
+              <p style="color:#94a3b8;font-size:14px;line-height:1.5;">
+                <strong>${tenant.name}</strong> is currently <strong>${tenant.status}</strong>.
+                Once the SwiftFlame superadmin approves your shop, you can log in here to set up M-Pesa and add riders.
+              </p>
+            </div>
+          </div>`;
+        throw new Error('Tenant not approved');
+      }
 
-  const { data, error } = await supabaseClient
-    .from('tenants')
-    .select('mpesa_env, mpesa_transaction_type, mpesa_shortcode, mpesa_party_b, mpesa_account_ref, mpesa_consumer_key, mpesa_consumer_secret, mpesa_passkey')
-    .eq('id', tenantId)
-    .maybeSingle();
+      const { data, error } = await supabaseClient
+        .from('tenants')
+        .select('mpesa_env, mpesa_transaction_type, mpesa_shortcode, mpesa_party_b, mpesa_account_ref, mpesa_consumer_key, mpesa_consumer_secret, mpesa_passkey')
+        .eq('id', tenantId)
+        .maybeSingle();
 
-  if (error || !data) return;
+      if (error || !data) return;
 
-  document.getElementById('mpesaEnv').value = data.mpesa_env || 'sandbox';
-  document.getElementById('mpesaTxType').value = data.mpesa_transaction_type || 'CustomerBuyGoodsOnline';
-  document.getElementById('mpesaShortcode').value = data.mpesa_shortcode || '';
-  document.getElementById('mpesaPartyB').value = data.mpesa_party_b || '';
-  document.getElementById('mpesaAccountRef').value = data.mpesa_account_ref || '';
-  document.getElementById('mpesaConsumerKey').value = data.mpesa_consumer_key || '';
-  document.getElementById('mpesaConsumerSecret').value = data.mpesa_consumer_secret || '';
-  document.getElementById('mpesaPasskey').value = data.mpesa_passkey || '';
-  togglePartyBField();
+      document.getElementById('mpesaEnv').value = data.mpesa_env || 'sandbox';
+      document.getElementById('mpesaTxType').value = data.mpesa_transaction_type || 'CustomerBuyGoodsOnline';
+      document.getElementById('mpesaShortcode').value = data.mpesa_shortcode || '';
+      document.getElementById('mpesaPartyB').value = data.mpesa_party_b || '';
+      document.getElementById('mpesaAccountRef').value = data.mpesa_account_ref || '';
+      document.getElementById('mpesaConsumerKey').value = data.mpesa_consumer_key || '';
+      document.getElementById('mpesaConsumerSecret').value = data.mpesa_consumer_secret || '';
+      document.getElementById('mpesaPasskey').value = data.mpesa_passkey || '';
+      togglePartyBField();
 
-  const badge = document.getElementById('mpesaConfigStatus');
-  if (data.mpesa_consumer_key && data.mpesa_shortcode && data.mpesa_passkey) {
-    badge.textContent = data.mpesa_env === 'production' ? '✅ Live' : '🧪 Sandbox';
-    badge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap';
-  }
-}
+      const badge = document.getElementById('mpesaConfigStatus');
+      if (data.mpesa_consumer_key && data.mpesa_shortcode && data.mpesa_passkey) {
+        badge.textContent = data.mpesa_env === 'production' ? '✅ Live' : '🧪 Sandbox';
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap';
+      }
+    }
 
-async function saveShopMpesaSettings(e) {
-  e.preventDefault();
-  const tenantId = currentUser?.tenant_id;
-  if (!tenantId) {
-    alert('No shop tenant found for your account.');
-    return;
-  }
+    async function saveShopMpesaSettings(e) {
+      e.preventDefault();
+      const tenantId = currentUser?.tenant_id || selectedTenantId;
+      if (!tenantId) {
+        alert('No shop tenant found for your account.');
+        return;
+      }
 
-  const btn = document.getElementById('saveMpesaBtn');
-  btn.disabled = true;
-  btn.textContent = 'Saving...';
+      const btn = document.getElementById('saveMpesaBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
 
-  const txType = document.getElementById('mpesaTxType').value;
-  const shortcode = document.getElementById('mpesaShortcode').value.trim();
+      const txType = document.getElementById('mpesaTxType').value;
+      const shortcode = document.getElementById('mpesaShortcode').value.trim();
 
-  const { error } = await supabaseClient
-    .from('tenants')
-    .update({
-      mpesa_env: document.getElementById('mpesaEnv').value,
-      mpesa_transaction_type: txType,
-      mpesa_shortcode: shortcode,
-      mpesa_party_b: txType === 'CustomerPayBillOnline'
-        ? shortcode
-        : (document.getElementById('mpesaPartyB').value.trim() || shortcode),
-      mpesa_account_ref: txType === 'CustomerPayBillOnline'
-        ? (document.getElementById('mpesaAccountRef').value.trim() || null)
-        : null,
-      mpesa_consumer_key: document.getElementById('mpesaConsumerKey').value.trim(),
-      mpesa_consumer_secret: document.getElementById('mpesaConsumerSecret').value.trim(),
-      mpesa_passkey: document.getElementById('mpesaPasskey').value.trim()
-    })
-    .eq('id', tenantId);
+      const { error } = await supabaseClient
+        .from('tenants')
+        .update({
+          mpesa_env: document.getElementById('mpesaEnv').value,
+          mpesa_transaction_type: txType,
+          mpesa_shortcode: shortcode,
+          mpesa_party_b: txType === 'CustomerPayBillOnline'
+            ? shortcode
+            : (document.getElementById('mpesaPartyB').value.trim() || shortcode),
+          mpesa_account_ref: txType === 'CustomerPayBillOnline'
+            ? (document.getElementById('mpesaAccountRef').value.trim() || null)
+            : null,
+          mpesa_consumer_key: document.getElementById('mpesaConsumerKey').value.trim(),
+          mpesa_consumer_secret: document.getElementById('mpesaConsumerSecret').value.trim(),
+          mpesa_passkey: document.getElementById('mpesaPasskey').value.trim()
+        })
+        .eq('id', tenantId);
 
-  btn.disabled = false;
-  btn.textContent = 'Save M-Pesa Settings';
+      btn.disabled = false;
+      btn.textContent = 'Save M-Pesa Settings';
 
-  if (error) {
-    alert('❌ Could not save M-Pesa settings: ' + error.message);
-    return;
-  }
+      if (error) {
+        alert('❌ Could not save M-Pesa settings: ' + error.message);
+        return;
+      }
 
-  alert('✅ M-Pesa settings saved! Your riders can now send STK Push prompts.');
-  await loadShopMpesaSettings();
-}
-async function loadShopDeliveryZones() {
-  const tenantId = currentUser?.tenant_id;
-  if (!tenantId) return;
+      alert('✅ M-Pesa settings saved! Your riders can now send STK Push prompts.');
+      await loadShopMpesaSettings();
+    }
 
-  const { data, error } = await supabaseClient
-    .from('tenants')
-    .select('delivery_zones')
-    .eq('id', tenantId)
-    .maybeSingle();
+    async function loadShopDeliveryZones() {
+      const tenantId = currentUser?.tenant_id || selectedTenantId;
+      if (!tenantId) return;
 
-  if (error || !data) return;
+      const { data, error } = await supabaseClient
+        .from('tenants')
+        .select('delivery_zones')
+        .eq('id', tenantId)
+        .maybeSingle();
 
-  const zones = Array.isArray(data.delivery_zones) ? data.delivery_zones : [];
-  const textarea = document.getElementById('shopDeliveryZones');
-  if (textarea) textarea.value = zones.join(', ');
+      if (error || !data) return;
 
-  renderZonesPreview(zones);
-}
+      const zones = Array.isArray(data.delivery_zones) ? data.delivery_zones : [];
+      const textarea = document.getElementById('shopDeliveryZones');
+      if (textarea) textarea.value = zones.join(', ');
 
-function renderZonesPreview(zones) {
-  const badge = document.getElementById('zonesCountBadge');
-  const preview = document.getElementById('zonesPreview');
-  if (badge) badge.textContent = `${zones.length} ${zones.length === 1 ? 'zone' : 'zones'}`;
-  if (!preview) return;
+      renderZonesPreview(zones);
+    }
 
-  preview.innerHTML = zones.map(z =>
-    `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold">📍 ${z}</span>`
-  ).join('');
-}
+    function renderZonesPreview(zones) {
+      const badge = document.getElementById('zonesCountBadge');
+      const preview = document.getElementById('zonesPreview');
+      if (badge) badge.textContent = `${zones.length} ${zones.length === 1 ? 'zone' : 'zones'}`;
+      if (!preview) return;
 
-async function saveShopDeliveryZones(e) {
-  e.preventDefault();
-  const tenantId = currentUser?.tenant_id;
-  if (!tenantId) {
-    alert('No shop tenant found for your account.');
-    return;
-  }
+      preview.innerHTML = zones.map(z =>
+        `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold">📍 ${z}</span>`
+      ).join('');
+    }
 
-  const btn = document.getElementById('saveZonesBtn');
-  btn.disabled = true;
-  btn.textContent = 'Saving...';
+    async function saveShopDeliveryZones(e) {
+      e.preventDefault();
+      const tenantId = currentUser?.tenant_id || selectedTenantId;
+      if (!tenantId) {
+        alert('No shop tenant found for your account.');
+        return;
+      }
 
-  const raw = document.getElementById('shopDeliveryZones').value;
-  const zones = [...new Set(
-    raw.split(',')
-      .map(z => z.trim())
-      .filter(Boolean)
-  )];
+      const btn = document.getElementById('saveZonesBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
 
-  const { error } = await supabaseClient
-    .from('tenants')
-    .update({ delivery_zones: zones })
-    .eq('id', tenantId);
+      const raw = document.getElementById('shopDeliveryZones').value;
+      const zones = [...new Set(
+        raw.split(',')
+          .map(z => z.trim())
+          .filter(Boolean)
+      )];
 
-  btn.disabled = false;
-  btn.textContent = 'Save Delivery Zones';
+      const { error } = await supabaseClient
+        .from('tenants')
+        .update({ delivery_zones: zones })
+        .eq('id', tenantId);
 
-  if (error) {
-    alert('❌ Could not save delivery zones: ' + error.message);
-    return;
-  }
+      btn.disabled = false;
+      btn.textContent = 'Save Delivery Zones';
 
-  renderZonesPreview(zones);
-  alert('✅ Active delivery zones updated!');
-}
+      if (error) {
+        alert('❌ Could not save delivery zones: ' + error.message);
+        return;
+      }
 
+      renderZonesPreview(zones);
+      alert('✅ Active delivery zones updated!');
+    }
   </script>
 </body>
 </html>

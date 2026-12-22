@@ -63,84 +63,105 @@
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://sfdkqiiounxmfdvvctsz.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_yQX82G2MNlAMtpyDwdq_5A_4tKHoo6v';
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const SUPABASE_URL = 'https://sfdkqiiounxmfdvvctsz.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_yQX82G2MNlAMtpyDwdq_5A_4tKHoo6v';
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    document.getElementById('registerForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('submitBtn');
-      const statusMsg = document.getElementById('statusMsg');
-      btn.disabled = true;
-      btn.textContent = 'Submitting...';
-      statusMsg.className = 'hidden mt-4 rounded-lg p-3 text-sm';
+  document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const statusMsg = document.getElementById('statusMsg');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+    statusMsg.className = 'hidden mt-4 rounded-lg p-3 text-sm';
 
-      const shopName = document.getElementById('shopName').value.trim();
-      const ownerName = document.getElementById('ownerName').value.trim();
-      const phone = document.getElementById('phone').value.trim();
-      const location = document.getElementById('location').value.trim();
-      const email = document.getElementById('email').value.trim().toLowerCase();
-      const password = document.getElementById('password').value;
+    const shopName = document.getElementById('shopName').value.trim();
+    const ownerName = document.getElementById('ownerName').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const location = document.getElementById('location').value.trim();
+    const email = document.getElementById('email').value.trim().toLowerCase();
+    const password = document.getElementById('password').value;
 
-      try {
-        // 1. Create the Auth user
-        const { data: authData, error: authErr } = await supabaseClient.auth.signUp({
-          email,
-          password,
-        });
-        if (authErr) throw authErr;
-        const userId = authData.user?.id;
-        if (!userId) throw new Error('Could not create user account.');
+    try {
+      // 0. Block duplicate email or phone BEFORE creating anything
+      const { data: existingEmail } = await supabaseClient
+        .from('profiles')
+        .select('id')
+        .ilike('email', email)
+        .maybeSingle();
 
-        // 2. Generate a URL-friendly slug and create the tenant row with status = 'pending'
-        const slug = shopName
-          .toLowerCase()
-          .trim()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/(^-|-$)/g, '');
-
-        const { data: tenant, error: tenantErr } = await supabaseClient
-          .from('tenants')
-          .insert({
-            name: shopName,
-            slug: slug,
-            owner_name: ownerName,
-            phone,
-            location,
-            status: 'pending',
-            is_active: false,
-          })
-          .select('id')
-          .single();
-        if (tenantErr) throw tenantErr;
-
-        // 3. Link manager profile to this tenant (matches admin.html login requirements)
-        const { error: profileErr } = await supabaseClient
-          .from('profiles')
-          .upsert({
-            id: userId,
-            tenant_id: tenant.id,
-            role: 'manager',
-            full_name: ownerName,
-            phone,
-            email,
-            pin: password,
-            is_approved: false,
-          });
-        if (profileErr) throw profileErr;
-
-        // Show success message
-        statusMsg.textContent = '✅ Application received! Your shop is pending superadmin approval. Once approved, log in to admin.html with your phone number and password.';
-        statusMsg.className = 'mt-4 rounded-lg p-3 text-sm bg-emerald-900/50 border border-emerald-700 text-emerald-200';
-        e.target.reset();
-      } catch (err) {
-        statusMsg.textContent = '❌ ' + (err.message || 'Registration failed.');
-        statusMsg.className = 'mt-4 rounded-lg p-3 text-sm bg-red-900/50 border border-red-700 text-red-200';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Submit Shop Application';
+      if (existingEmail) {
+        throw new Error('This email is already registered. Please use a different email or log in.');
       }
-    });
-  </script>
+
+      const { data: existingPhone } = await supabaseClient
+        .from('profiles')
+        .select('id')
+        .eq('phone', phone)
+        .maybeSingle();
+
+      if (existingPhone) {
+        throw new Error('This phone number is already registered. Please use a different number or log in.');
+      }
+
+      // 1. Create the Auth user
+      const { data: authData, error: authErr } = await supabaseClient.auth.signUp({
+        email,
+        password,
+      });
+      if (authErr) throw authErr;
+      const userId = authData.user?.id;
+      if (!userId) throw new Error('Could not create user account.');
+
+      // 2. Generate a URL-friendly slug and create the tenant row with status = 'pending'
+      const slug = shopName
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+
+      const { data: tenant, error: tenantErr } = await supabaseClient
+        .from('tenants')
+        .insert({
+          name: shopName,
+          slug: slug,
+          owner_name: ownerName,
+          phone,
+          location,
+          status: 'pending',
+          is_active: false,
+        })
+        .select('id')
+        .single();
+      if (tenantErr) throw tenantErr;
+
+      // 3. Use .insert() instead of .upsert() so existing profiles can never be overwritten
+      const { error: profileErr } = await supabaseClient
+        .from('profiles')
+        .insert({
+          id: userId,
+          tenant_id: tenant.id,
+          role: 'manager',
+          full_name: ownerName,
+          phone,
+          email,
+          pin: password,
+          is_approved: false,
+        });
+      if (profileErr) throw profileErr;
+
+      // Show success message
+      statusMsg.textContent = '✅ Application received! Your shop is pending superadmin approval. Once approved, log in to admin.html with your phone number and password.';
+      statusMsg.className = 'mt-4 rounded-lg p-3 text-sm bg-emerald-900/50 border border-emerald-700 text-emerald-200';
+      e.target.reset();
+    } catch (err) {
+      statusMsg.textContent = '❌ ' + (err.message || 'Registration failed.');
+      statusMsg.className = 'mt-4 rounded-lg p-3 text-sm bg-red-900/50 border border-red-700 text-red-200';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit Shop Application';
+    }
+  });
+</script>
 </body>
 </html>
