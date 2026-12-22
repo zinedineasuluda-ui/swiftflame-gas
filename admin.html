@@ -2363,6 +2363,27 @@ async function loadShopMpesaSettings() {
   const tenantId = currentUser?.tenant_id; // adjust if your admin.html uses a different variable
   if (!tenantId) return;
 
+  const { data: tenant } = await supabaseClient
+  .from('tenants')
+  .select('name, status')
+  .eq('id', currentUser.tenant_id)
+  .maybeSingle();
+
+if (tenant && tenant.status !== 'approved') {
+  document.body.innerHTML = `
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:sans-serif;padding:20px;text-align:center;">
+      <div style="max-width:420px;background:#1e293b;padding:32px;border-radius:16px;border:1px solid #334155;">
+        <div style="font-size:40px;margin-bottom:12px;">⏳</div>
+        <h2 style="font-size:20px;font-weight:700;margin-bottom:8px;">Approval Pending</h2>
+        <p style="color:#94a3b8;font-size:14px;line-height:1.5;">
+          <strong>${tenant.name}</strong> is currently <strong>${tenant.status}</strong>.
+          Once the SwiftFlame superadmin approves your shop, you can log in here to set up M-Pesa and add riders.
+        </p>
+      </div>
+    </div>`;
+  throw new Error('Tenant not approved');
+}
+
   const { data, error } = await supabaseClient
     .from('tenants')
     .select('mpesa_env, mpesa_transaction_type, mpesa_shortcode, mpesa_party_b, mpesa_account_ref, mpesa_consumer_key, mpesa_consumer_secret, mpesa_passkey')
