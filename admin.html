@@ -1892,6 +1892,15 @@
       const summary = `${brand} ${size} (${type === 'refill' ? 'Refill' : 'New Cylinder'})`;
 
       try {
+        const items = [{
+          brand,
+          size,
+          type,
+          qty: 1,
+          price: total,
+          name: `${brand} ${size} (${type === 'refill' ? 'Refill' : 'New Cylinder'})`
+        }];
+        
         const { error } = await supabaseClient.from('orders').insert([{
           id: crypto.randomUUID(),
           tenant_id: selectedTenantId,
