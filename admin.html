@@ -651,6 +651,17 @@
       </div>
     </div>
 
+    <!-- Show when Paybill is selected -->
+<div id="accountRefWrap" class="hidden">
+  <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">
+    Paybill Account Number (optional)
+  </label>
+  <input type="text" id="mpesaAccountRef" maxlength="12" placeholder="Leave blank to use Order ID"
+    class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+  <p class="text-[11px] text-slate-400 mt-1">Required for bank Paybills (e.g. Equity 247247 / KCB 522522). Max 12 chars.</p>
+</div>
+
+
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <label id="shortcodeLabel" class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Store / Head Office Number</label>
@@ -2326,13 +2337,17 @@
 
     function togglePartyBField() {
   const txType = document.getElementById('mpesaTxType').value;
-  const wrap = document.getElementById('partyBWrap');
+  const partyBWrap = document.getElementById('partyBWrap');
+  const accountRefWrap = document.getElementById('accountRefWrap');
   const label = document.getElementById('shortcodeLabel');
+
   if (txType === 'CustomerPayBillOnline') {
-    wrap.classList.add('hidden');
+    partyBWrap.classList.add('hidden');
+    accountRefWrap.classList.remove('hidden');
     label.textContent = 'Paybill Number';
   } else {
-    wrap.classList.remove('hidden');
+    partyBWrap.classList.remove('hidden');
+    accountRefWrap.classList.add('hidden');
     label.textContent = 'Store / Head Office Number';
   }
 }
@@ -2350,7 +2365,7 @@ async function loadShopMpesaSettings() {
 
   const { data, error } = await supabaseClient
     .from('tenants')
-    .select('mpesa_env, mpesa_transaction_type, mpesa_shortcode, mpesa_party_b, mpesa_consumer_key, mpesa_consumer_secret, mpesa_passkey')
+    .select('mpesa_env, mpesa_transaction_type, mpesa_shortcode, mpesa_party_b, mpesa_account_ref, mpesa_consumer_key, mpesa_consumer_secret, mpesa_passkey')
     .eq('id', tenantId)
     .maybeSingle();
 
@@ -2360,6 +2375,7 @@ async function loadShopMpesaSettings() {
   document.getElementById('mpesaTxType').value = data.mpesa_transaction_type || 'CustomerBuyGoodsOnline';
   document.getElementById('mpesaShortcode').value = data.mpesa_shortcode || '';
   document.getElementById('mpesaPartyB').value = data.mpesa_party_b || '';
+  document.getElementById('mpesaAccountRef').value = data.mpesa_account_ref || '';
   document.getElementById('mpesaConsumerKey').value = data.mpesa_consumer_key || '';
   document.getElementById('mpesaConsumerSecret').value = data.mpesa_consumer_secret || '';
   document.getElementById('mpesaPasskey').value = data.mpesa_passkey || '';
@@ -2396,6 +2412,9 @@ async function saveShopMpesaSettings(e) {
       mpesa_party_b: txType === 'CustomerPayBillOnline'
         ? shortcode
         : (document.getElementById('mpesaPartyB').value.trim() || shortcode),
+      mpesa_account_ref: txType === 'CustomerPayBillOnline'
+        ? (document.getElementById('mpesaAccountRef').value.trim() || null)
+        : null,
       mpesa_consumer_key: document.getElementById('mpesaConsumerKey').value.trim(),
       mpesa_consumer_secret: document.getElementById('mpesaConsumerSecret').value.trim(),
       mpesa_passkey: document.getElementById('mpesaPasskey').value.trim()
