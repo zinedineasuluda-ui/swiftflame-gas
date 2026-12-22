@@ -92,19 +92,26 @@
         const userId = authData.user?.id;
         if (!userId) throw new Error('Could not create user account.');
 
-        // 2. Create the tenant row with status = 'pending'
-        const { data: tenant, error: tenantErr } = await supabaseClient
-          .from('tenants')
-          .insert({
-            name: shopName,
-            owner_name: ownerName,
-            phone,
-            location,
-            status: 'pending',
-          })
-          .select('id')
-          .single();
-        if (tenantErr) throw tenantErr;
+        // 2. Generate a URL-friendly slug and create the tenant row
+const slug = shopName
+  .toLowerCase()
+  .trim()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/(^-|-$)/g, '');
+
+const { data: tenant, error: tenantErr } = await supabaseClient
+  .from('tenants')
+  .insert({
+    name: shopName,
+    slug: slug,
+    owner_name: ownerName,
+    phone,
+    location,
+    status: 'pending',
+  })
+  .select('id')
+  .single();
+if (tenantErr) throw tenantErr;
 
         // 3. Link user profile to this tenant (adjust table name if yours isn't 'profiles')
         const { error: profileErr } = await supabaseClient
