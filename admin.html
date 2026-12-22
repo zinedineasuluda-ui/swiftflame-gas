@@ -140,7 +140,7 @@
       </div>
 
       <!-- Theme Switcher -->
-      <div class="space-y-2">
+      <div class="space-y-2"> 
         <label class="block text-[11px] font-extrabold uppercase text-slate-500">Portal Appearance Theme</label>
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" id="themeBtnLight" onclick="setAdminTheme('light')"
@@ -184,6 +184,82 @@
         </div>
       </form>
     </div>
+
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+  <div class="flex items-start justify-between gap-2">
+    <div>
+      <h2 class="text-base font-extrabold text-slate-900">📲 M-Pesa STK Push Settings</h2>
+      <p class="text-xs text-slate-500">Connect your shop's Safaricom Daraja credentials so riders can prompt customers directly to your Till or Paybill.</p>
+    </div>
+    <span id="mpesaConfigStatus" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">
+      Not configured
+    </span>
+  </div>
+
+  <form onsubmit="saveShopMpesaSettings(event)" class="space-y-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Environment</label>
+        <select id="mpesaEnv" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-500">
+          <option value="sandbox">Sandbox (Testing)</option>
+          <option value="production">Production (Live)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Account Type</label>
+        <select id="mpesaTxType" onchange="togglePartyBField()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-500">
+          <option value="CustomerBuyGoodsOnline">Buy Goods (Till Number)</option>
+          <option value="CustomerPayBillOnline">Paybill</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label id="shortcodeLabel" class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Store / Head Office Number</label>
+        <input type="text" id="mpesaShortcode" required placeholder="e.g. 174379"
+          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div id="partyBWrap">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Till Number (Party B)</label>
+        <input type="text" id="mpesaPartyB" placeholder="Till customers see when paying"
+          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Consumer Key</label>
+        <input type="password" id="mpesaConsumerKey" required placeholder="Paste from Daraja"
+          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Consumer Secret</label>
+        <input type="password" id="mpesaConsumerSecret" required placeholder="Paste from Daraja"
+          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Lipa Na M-Pesa Passkey</label>
+      <input type="password" id="mpesaPasskey" required placeholder="Paste Daraja Passkey"
+        class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
+    </div>
+
+    <div class="flex items-center justify-between pt-2">
+      <button type="button" onclick="toggleMpesaSecrets()" class="text-xs font-bold text-slate-500 hover:text-slate-800">
+        👁️ Show / Hide Keys
+      </button>
+      <button type="submit" id="saveMpesaBtn"
+        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl transition shadow-sm">
+        Save M-Pesa Settings
+      </button>
+    </div>
+  </form>
+</section>
   </div>
 
   <!-- MANUAL PHONE / WALK-IN ORDER MODAL -->
@@ -2247,6 +2323,97 @@
       setBellActiveUI();
       alert("Push alerts enabled!");
     }
+
+    function togglePartyBField() {
+  const txType = document.getElementById('mpesaTxType').value;
+  const wrap = document.getElementById('partyBWrap');
+  const label = document.getElementById('shortcodeLabel');
+  if (txType === 'CustomerPayBillOnline') {
+    wrap.classList.add('hidden');
+    label.textContent = 'Paybill Number';
+  } else {
+    wrap.classList.remove('hidden');
+    label.textContent = 'Store / Head Office Number';
+  }
+}
+
+function toggleMpesaSecrets() {
+  ['mpesaConsumerKey', 'mpesaConsumerSecret', 'mpesaPasskey'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.type = el.type === 'password' ? 'text' : 'password';
+  });
+}
+
+async function loadShopMpesaSettings() {
+  const tenantId = currentUser?.tenant_id; // adjust if your admin.html uses a different variable
+  if (!tenantId) return;
+
+  const { data, error } = await supabaseClient
+    .from('tenants')
+    .select('mpesa_env, mpesa_transaction_type, mpesa_shortcode, mpesa_party_b, mpesa_consumer_key, mpesa_consumer_secret, mpesa_passkey')
+    .eq('id', tenantId)
+    .maybeSingle();
+
+  if (error || !data) return;
+
+  document.getElementById('mpesaEnv').value = data.mpesa_env || 'sandbox';
+  document.getElementById('mpesaTxType').value = data.mpesa_transaction_type || 'CustomerBuyGoodsOnline';
+  document.getElementById('mpesaShortcode').value = data.mpesa_shortcode || '';
+  document.getElementById('mpesaPartyB').value = data.mpesa_party_b || '';
+  document.getElementById('mpesaConsumerKey').value = data.mpesa_consumer_key || '';
+  document.getElementById('mpesaConsumerSecret').value = data.mpesa_consumer_secret || '';
+  document.getElementById('mpesaPasskey').value = data.mpesa_passkey || '';
+  togglePartyBField();
+
+  const badge = document.getElementById('mpesaConfigStatus');
+  if (data.mpesa_consumer_key && data.mpesa_shortcode && data.mpesa_passkey) {
+    badge.textContent = data.mpesa_env === 'production' ? '✅ Live' : '🧪 Sandbox';
+    badge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap';
+  }
+}
+
+async function saveShopMpesaSettings(e) {
+  e.preventDefault();
+  const tenantId = currentUser?.tenant_id;
+  if (!tenantId) {
+    alert('No shop tenant found for your account.');
+    return;
+  }
+
+  const btn = document.getElementById('saveMpesaBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+
+  const txType = document.getElementById('mpesaTxType').value;
+  const shortcode = document.getElementById('mpesaShortcode').value.trim();
+
+  const { error } = await supabaseClient
+    .from('tenants')
+    .update({
+      mpesa_env: document.getElementById('mpesaEnv').value,
+      mpesa_transaction_type: txType,
+      mpesa_shortcode: shortcode,
+      mpesa_party_b: txType === 'CustomerPayBillOnline'
+        ? shortcode
+        : (document.getElementById('mpesaPartyB').value.trim() || shortcode),
+      mpesa_consumer_key: document.getElementById('mpesaConsumerKey').value.trim(),
+      mpesa_consumer_secret: document.getElementById('mpesaConsumerSecret').value.trim(),
+      mpesa_passkey: document.getElementById('mpesaPasskey').value.trim()
+    })
+    .eq('id', tenantId);
+
+  btn.disabled = false;
+  btn.textContent = 'Save M-Pesa Settings';
+
+  if (error) {
+    alert('❌ Could not save M-Pesa settings: ' + error.message);
+    return;
+  }
+
+  alert('✅ M-Pesa settings saved! Your riders can now send STK Push prompts.');
+  await loadShopMpesaSettings();
+}
+
   </script>
 </body>
 </html>
