@@ -708,6 +708,37 @@
   </form>
 </section>
 
+<div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+  <div class="flex items-center justify-between gap-2">
+    <div>
+      <h3 class="text-base font-extrabold text-slate-900">📍 Active Delivery Zones</h3>
+      <p class="text-xs text-slate-500">Add estates or areas your riders cover (customers see these on your storefront).</p>
+    </div>
+    <span id="zonesCountBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 whitespace-nowrap">
+      0 zones
+    </span>
+  </div>
+
+  <form onsubmit="saveShopDeliveryZones(event)" class="space-y-3">
+    <div>
+      <label for="shopDeliveryZones" class="block text-xs font-extrabold uppercase text-slate-500 mb-1">
+        Delivery Zones (comma-separated)
+      </label>
+      <textarea id="shopDeliveryZones" rows="3"
+        placeholder="e.g. Mihango, Utawala, Ruai, Embakasi, Donholm"
+        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-orange-500"></textarea>
+      <p class="text-[11px] text-slate-400 mt-1">Separate each estate or area with a comma.</p>
+    </div>
+
+    <div id="zonesPreview" class="flex flex-wrap gap-1.5"></div>
+
+    <button id="saveZonesBtn" type="submit"
+      class="bg-slate-900 hover:bg-orange-600 text-white font-extrabold text-sm px-5 py-2.5 rounded-xl transition">
+      Save Delivery Zones
+    </button>
+  </form>
+</div>
+
   </main>
 
   <script src="db.js"></script>
@@ -2452,6 +2483,71 @@ async function saveShopMpesaSettings(e) {
 
   alert('✅ M-Pesa settings saved! Your riders can now send STK Push prompts.');
   await loadShopMpesaSettings();
+}
+async function loadShopDeliveryZones() {
+  const tenantId = currentUser?.tenant_id;
+  if (!tenantId) return;
+
+  const { data, error } = await supabaseClient
+    .from('tenants')
+    .select('delivery_zones')
+    .eq('id', tenantId)
+    .maybeSingle();
+
+  if (error || !data) return;
+
+  const zones = Array.isArray(data.delivery_zones) ? data.delivery_zones : [];
+  const textarea = document.getElementById('shopDeliveryZones');
+  if (textarea) textarea.value = zones.join(', ');
+
+  renderZonesPreview(zones);
+}
+
+function renderZonesPreview(zones) {
+  const badge = document.getElementById('zonesCountBadge');
+  const preview = document.getElementById('zonesPreview');
+  if (badge) badge.textContent = `${zones.length} ${zones.length === 1 ? 'zone' : 'zones'}`;
+  if (!preview) return;
+
+  preview.innerHTML = zones.map(z =>
+    `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold">📍 ${z}</span>`
+  ).join('');
+}
+
+async function saveShopDeliveryZones(e) {
+  e.preventDefault();
+  const tenantId = currentUser?.tenant_id;
+  if (!tenantId) {
+    alert('No shop tenant found for your account.');
+    return;
+  }
+
+  const btn = document.getElementById('saveZonesBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+
+  const raw = document.getElementById('shopDeliveryZones').value;
+  const zones = [...new Set(
+    raw.split(',')
+      .map(z => z.trim())
+      .filter(Boolean)
+  )];
+
+  const { error } = await supabaseClient
+    .from('tenants')
+    .update({ delivery_zones: zones })
+    .eq('id', tenantId);
+
+  btn.disabled = false;
+  btn.textContent = 'Save Delivery Zones';
+
+  if (error) {
+    alert('❌ Could not save delivery zones: ' + error.message);
+    return;
+  }
+
+  renderZonesPreview(zones);
+  alert('✅ Active delivery zones updated!');
 }
 
   </script>
