@@ -831,33 +831,36 @@
       }
 
       // 1-Click WhatsApp notification when approving a shop
-      if (isApproved && shop) {
-        const rawPhone = String(shop.whatsapp_number || shop.phone || '').replace(/\D/g, '');
-        const waPhone = rawPhone.startsWith('0')
-          ? '254' + rawPhone.slice(1)
-          : rawPhone;
+      // Replace the if (confirm(...)) { window.open(waUrl, '_blank'); } block with:
+if (isApproved && shop) {
+  const rawPhone = String(shop.whatsapp_number || shop.phone || '').replace(/\D/g, '');
+  const waPhone = rawPhone.startsWith('0') ? '254' + rawPhone.slice(1) : rawPhone;
 
-        if (waPhone) {
-          const origin = window.location.origin;
-          const adminUrl = `${origin}/admin.html`;
-          const storeUrl = `${origin}/index.html?shop=${encodeURIComponent(shop.slug || '')}`;
-          const ownerName = shop.owner_name || 'Partner';
+  if (waPhone) {
+    const origin = window.location.origin;
+    const adminUrl = `${origin}/admin.html`;
+    const storeUrl = `${origin}/index.html?shop=${encodeURIComponent(shop.slug || '')}`;
+    const ownerName = shop.owner_name || 'Partner';
 
-          const message =
-            `Hello ${ownerName},\n\n` +
-            `Your gas shop *${shop.name}* has been *APPROVED* on SwiftFlame! 🔥\n\n` +
-            `1️⃣ *Station Admin Login:*\n${adminUrl}\n` +
-            `(Sign in with your registered phone number & password)\n\n` +
-            `2️⃣ *Your Live Storefront Link:*\n${storeUrl}\n\n` +
-            `Please log in to add your M-Pesa Till/Paybill, delivery estates, and gas cylinder stock.\n\n` +
-            `Welcome aboard!`;
+    const message =
+      `Hello ${ownerName},\n\n` +
+      `Your gas shop *${shop.name}* has been *APPROVED* on SwiftFlame! 🔥\n\n` +
+      `1️⃣ *Station Admin Login:*\n${adminUrl}\n` +
+      `(Sign in with your registered phone number & password)\n\n` +
+      `2️⃣ *Your Live Storefront Link:*\n${storeUrl}\n\n` +
+      `Please log in to add your M-Pesa Till/Paybill, delivery estates, and gas cylinder stock.\n\n` +
+      `Welcome aboard!`;
 
-          const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
-          if (confirm(`✅ "${shop.name}" is approved!\n\nOpen WhatsApp now to send the login & storefront links to ${waPhone}?`)) {
-            window.open(waUrl, '_blank');
-          }
-        }
-      }
+    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
+    const toast = document.getElementById('superToast');
+    if (toast) {
+      toast.innerHTML = `✅ "${shop.name}" approved! <a href="${waUrl}" target="_blank" rel="noopener" class="underline ml-2 text-amber-200">Open WhatsApp →</a>`;
+      toast.classList.remove('hidden');
+      clearTimeout(window._superToastTimer);
+      window._superToastTimer = setTimeout(() => toast.classList.add('hidden'), 15000);
+    }
+  }
+}
 
       await loadAllTenants();
     }
