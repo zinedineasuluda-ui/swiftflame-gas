@@ -37,7 +37,8 @@
     html.dark #settingsModalCard,
     html.dark #adminLoginCard,
     html.dark #walkInOrderModalCard,
-    html.dark #qrCodeModalCard {
+    html.dark #qrCodeModalCard,
+    html.dark #partnerQrModalCard {
       background-color: #0f172a !important;
       border-color: #1e293b !important;
       color: #f1f5f9 !important;
@@ -318,6 +319,42 @@
         class="w-full py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
         🔗 Copy Order Link
       </button>
+    </div>
+  </div>
+
+  <!-- REFERRAL PARTNER QR CODE MODAL -->
+  <div id="partnerQrModal" class="fixed inset-0 bg-slate-950/80 hidden items-center justify-center z-50 p-4">
+    <div id="partnerQrModalCard" class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🤝</span>
+          <h2 class="text-base font-extrabold text-slate-900">Partner QR Poster</h2>
+        </div>
+        <button onclick="closePartnerQrModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div class="space-y-1">
+        <div id="partnerQrName" class="text-sm font-extrabold text-orange-600">Partner Name</div>
+        <div class="text-xs font-mono font-extrabold text-slate-700">Code: <span id="partnerQrCode" class="text-slate-900"></span></div>
+        <p class="text-[11px] text-slate-500">Customers who scan this poster auto-apply this partner's code at checkout.</p>
+      </div>
+
+      <div class="flex justify-center p-4 bg-white rounded-2xl border border-slate-200">
+        <img id="partnerQrImage" src="" alt="Partner QR Code" class="w-52 h-52 object-contain" />
+      </div>
+
+      <div class="text-[11px] font-mono bg-slate-100 text-slate-700 rounded-lg px-3 py-2 break-all" id="partnerQrLink"></div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="downloadPartnerQrCode()"
+          class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-slate-950 transition">
+          📥 Download PNG
+        </button>
+        <button onclick="printPartnerQrPoster()"
+          class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white transition">
+          🖨️ Print Poster
+        </button>
+      </div>
     </div>
   </div>
 
@@ -656,6 +693,54 @@
 
       <div id="ridersList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         <div class="text-sm text-slate-400 py-4">Loading riders...</div>
+      </div>
+    </section>
+
+    <!-- REFERRAL PARTNERS (CARETAKERS, WATCHMEN & MAMA MBOGA) -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">🤝 Referral Partners &amp; Bonus Payouts</h2>
+          <p class="text-xs text-slate-500">Create QR codes for caretakers, watchmen, and mama mboga kiosks. Track orders and pay out bonuses via M-Pesa.</p>
+        </div>
+        <button onclick="loadReferralPartners()"
+          class="self-start sm:self-auto text-xs font-bold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
+          ↻ Refresh
+        </button>
+      </div>
+
+      <form onsubmit="createReferralPartner(event)"
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Partner Name *</label>
+          <input id="newPartnerName" type="text" required placeholder="e.g. John Kamau"
+            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Role / Location *</label>
+          <input id="newPartnerRole" type="text" required placeholder="e.g. Caretaker, Pine Apt"
+            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">M-Pesa Phone *</label>
+          <input id="newPartnerPhone" type="tel" required placeholder="e.g. 0712345678"
+            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Bonus / Order (KES)</label>
+          <input id="newPartnerBonus" type="number" min="0" step="10" value="100" required
+            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit" id="addPartnerBtn"
+            class="w-full py-2 px-4 rounded-lg bg-orange-500 hover:bg-orange-600 text-slate-950 font-extrabold text-xs transition shadow-sm">
+            + Add Partner
+          </button>
+        </div>
+      </form>
+
+      <div id="referralPartnersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div class="text-sm text-slate-400 py-4">Loading referral partners...</div>
       </div>
     </section>
 
@@ -1054,7 +1139,8 @@
         loadOrders(),
         loadShopSetup(),
         loadShopMpesaSettings(),
-        loadShopDeliveryZones()
+        loadShopDeliveryZones(),
+        loadReferralPartners()
       ]);
       subscribeToNewOrders();
     }
@@ -1137,7 +1223,8 @@
         loadOrders(),
         loadShopSetup(),
         loadShopMpesaSettings(),
-        loadShopDeliveryZones()
+        loadShopDeliveryZones(),
+        loadReferralPartners()
       ]);
       subscribeToNewOrders();
     }
@@ -1531,6 +1618,7 @@
       renderOrdersList();
       renderRiderReconciliation();
       renderHistoryList();
+      renderReferralPartners();
     }
 
     function updatePipelineKpis() {
@@ -2337,6 +2425,272 @@
             <h2>${branchName}</h2>
             <img src="${qrUrl}" alt="QR Code" onload="window.print()" />
             <p><strong>Scan to Order Gas Refill or New Cylinder</strong><br/>Fast doorstep delivery!</p>
+            <div class="url">${orderUrl}</div>
+          </div>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+    // =========================================================================
+    // 7D. REFERRAL PARTNERS (CARETAKERS, WATCHMEN & MAMA MBOGA)
+    // =========================================================================
+    let referralPartnersData = [];
+    let activeQrPartner = null;
+
+    function generatePartnerCode(name) {
+      const prefix = String(name || 'SF')
+        .replace(/[^a-zA-Z]/g, '')
+        .toUpperCase()
+        .slice(0, 4)
+        .padEnd(2, 'X');
+      const rand = Math.floor(100 + Math.random() * 900);
+      return `${prefix}${rand}`;
+    }
+
+    async function loadReferralPartners() {
+      if (!selectedTenantId) return;
+      const { data, error } = await supabaseClient
+        .from('referral_partners')
+        .select('*')
+        .eq('tenant_id', selectedTenantId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Referral partners load error:', error);
+        return;
+      }
+      referralPartnersData = data || [];
+      renderReferralPartners();
+    }
+
+    function renderReferralPartners() {
+      const container = document.getElementById('referralPartnersGrid');
+      if (!container) return;
+
+      if (referralPartnersData.length === 0) {
+        container.innerHTML = `<div class="text-sm text-slate-400 col-span-full py-3">No referral partners yet. Add a caretaker, watchman, or mama mboga above to generate their QR code.</div>`;
+        return;
+      }
+
+      const allOrders = [...liveOrdersData, ...historyOrdersData];
+
+      container.innerHTML = referralPartnersData.map(partner => {
+        const partnerOrders = allOrders.filter(o =>
+          String(o.referral_code || '').toUpperCase() === String(partner.code || '').toUpperCase()
+        );
+        const unpaidOrders = partnerOrders.filter(o => !o.referral_paid && isDeliveredStatus(o.status));
+        const unpaidAmount = unpaidOrders.reduce((sum, o) => sum + Number(o.referral_bonus_amount || partner.bonus_per_order || 100), 0);
+        const totalOrders = partnerOrders.length;
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-4 bg-white space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-sm text-slate-900 truncate">${partner.name}</div>
+                <div class="text-xs text-slate-500 truncate">${partner.role_location || 'Partner'} • ${partner.phone}</div>
+              </div>
+              <span class="text-xs font-mono font-extrabold px-2 py-0.5 rounded bg-orange-100 text-orange-800 shrink-0">${partner.code}</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-2">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Orders</div>
+                <div class="text-xs font-extrabold text-slate-900 mt-0.5">${totalOrders}</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-2">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Bonus</div>
+                <div class="text-xs font-extrabold text-slate-900 mt-0.5">KES ${Number(partner.bonus_per_order || 100)}</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-2">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Owed</div>
+                <div class="text-xs font-extrabold ${unpaidAmount > 0 ? 'text-emerald-700' : 'text-slate-900'} mt-0.5">KES ${unpaidAmount.toLocaleString()}</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="openPartnerQrModal('${partner.id}')"
+                class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+                📱 QR Poster
+              </button>
+              ${unpaidAmount > 0 ? `
+                <button onclick="markReferralBonusPaid('${partner.code}', ${unpaidAmount})"
+                  class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                  ✅ Mark Paid
+                </button>
+              ` : ''}
+              <button onclick="deleteReferralPartner('${partner.id}')"
+                class="py-1.5 px-2.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-xs transition">
+                Remove
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function createReferralPartner(e) {
+      e.preventDefault();
+      if (!selectedTenantId) return;
+
+      const name = document.getElementById('newPartnerName').value.trim();
+      const roleLocation = document.getElementById('newPartnerRole').value.trim();
+      const phone = document.getElementById('newPartnerPhone').value.trim();
+      const bonus = Number(document.getElementById('newPartnerBonus').value) || 100;
+      const code = generatePartnerCode(name);
+
+      const btn = document.getElementById('addPartnerBtn');
+      btn.disabled = true;
+      btn.textContent = 'Adding...';
+
+      const { error } = await supabaseClient.from('referral_partners').insert([{
+        tenant_id: selectedTenantId,
+        name,
+        role_location: roleLocation,
+        phone,
+        code,
+        bonus_per_order: bonus,
+        is_active: true
+      }]);
+
+      btn.disabled = false;
+      btn.textContent = '+ Add Partner';
+
+      if (error) {
+        alert('❌ Failed to add partner: ' + error.message);
+        return;
+      }
+
+      document.getElementById('newPartnerName').value = '';
+      document.getElementById('newPartnerRole').value = '';
+      document.getElementById('newPartnerPhone').value = '';
+      document.getElementById('newPartnerBonus').value = '100';
+      showToast(`✅ Added ${name} (Code: ${code})`);
+      await loadReferralPartners();
+    }
+
+    async function markReferralBonusPaid(code, amount) {
+      if (!confirm(`Mark all unpaid delivered referral bonuses for ${code} (KES ${amount.toLocaleString()}) as PAID?`)) return;
+
+      const unpaidIds = [...liveOrdersData, ...historyOrdersData]
+        .filter(o =>
+          String(o.referral_code || '').toUpperCase() === String(code).toUpperCase() &&
+          !o.referral_paid &&
+          isDeliveredStatus(o.status)
+        )
+        .map(o => o.id);
+
+      if (unpaidIds.length === 0) return;
+
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ referral_paid: true })
+        .in('id', unpaidIds);
+
+      if (error) {
+        alert('❌ Could not mark bonus paid: ' + error.message);
+        return;
+      }
+
+      showToast(`✅ Paid KES ${amount.toLocaleString()} for ${code}!`);
+      await loadOrders();
+      renderReferralPartners();
+    }
+
+    async function deleteReferralPartner(partnerId) {
+      if (!confirm('Remove this referral partner?')) return;
+      const { error } = await supabaseClient
+        .from('referral_partners')
+        .delete()
+        .eq('id', partnerId);
+
+      if (error) {
+        alert('❌ Could not remove partner: ' + error.message);
+        return;
+      }
+      showToast('🗑️ Partner removed');
+      await loadReferralPartners();
+    }
+
+    function getPartnerOrderUrl(code) {
+      const base = window.location.origin + window.location.pathname.replace(/admin\.html.*$/i, 'index.html');
+      return `${base}?branch=${encodeURIComponent(selectedTenantId || '')}&ref=${encodeURIComponent(code || '')}`;
+    }
+
+    function openPartnerQrModal(partnerId) {
+      const partner = referralPartnersData.find(p => String(p.id) === String(partnerId));
+      if (!partner) return;
+      activeQrPartner = partner;
+
+      const orderUrl = getPartnerOrderUrl(partner.code);
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(orderUrl)}`;
+
+      document.getElementById('partnerQrName').textContent = `${partner.name} (${partner.role_location || 'Partner'})`;
+      document.getElementById('partnerQrCode').textContent = partner.code;
+      document.getElementById('partnerQrLink').textContent = orderUrl;
+      document.getElementById('partnerQrImage').src = qrApiUrl;
+
+      const modal = document.getElementById('partnerQrModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePartnerQrModal() {
+      const modal = document.getElementById('partnerQrModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function downloadPartnerQrCode() {
+      if (!activeQrPartner) return;
+      const qrUrl = document.getElementById('partnerQrImage').src;
+      try {
+        const res = await fetch(qrUrl);
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `swiftflame-partner-${activeQrPartner.code}.png`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('📥 Partner QR code downloaded!');
+      } catch (_) {
+        window.open(qrUrl, '_blank');
+      }
+    }
+
+    function printPartnerQrPoster() {
+      if (!activeQrPartner) return;
+      const branch = tenantsList.find(t => String(t.id) === String(selectedTenantId));
+      const branchName = branch ? branch.name : 'SwiftFlame Station';
+      const qrUrl = document.getElementById('partnerQrImage').src;
+      const orderUrl = getPartnerOrderUrl(activeQrPartner.code);
+
+      const win = window.open('', '_blank', 'width=500,height=650');
+      win.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Partner Poster - ${activeQrPartner.code}</title>
+          <style>
+            body { font-family: Arial, sans-serif; text-align: center; padding: 40px 20px; color: #0f172a; }
+            .card { border: 4px solid #f97316; border-radius: 20px; padding: 30px; max-width: 380px; margin: 0 auto; }
+            h1 { margin: 0; color: #f97316; font-size: 26px; }
+            h2 { margin: 8px 0 4px; font-size: 18px; }
+            .code { display: inline-block; background: #fff7ed; border: 2px dashed #f97316; color: #9a3412; font-weight: bold; font-size: 18px; padding: 6px 14px; border-radius: 10px; margin: 10px 0 16px; }
+            img { width: 250px; height: 250px; }
+            p { font-size: 13px; color: #475569; margin-top: 14px; }
+            .url { font-size: 10px; color: #64748b; word-break: break-all; margin-top: 8px; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <h1>🔥 SwiftFlame Gas</h1>
+            <h2>${branchName}</h2>
+            <div class="code">CODE: ${activeQrPartner.code}</div>
+            <br/>
+            <img src="${qrUrl}" alt="QR Code" onload="window.print()" />
+            <p><strong>Scan to Order Cooking Gas Fast!</strong><br/>Delivered to your door in under 30 mins.</p>
             <div class="url">${orderUrl}</div>
           </div>
         </body>

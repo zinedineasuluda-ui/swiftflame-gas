@@ -546,6 +546,32 @@ async function placeOrderAndTrack() {
     }
 
     try {
+        // 1. Read & validate Caretaker / Watchman / Mama Mboga referral code
+        const refInputEl = document.getElementById('checkout-ref-code');
+        const referralCode = (
+            (refInputEl && refInputEl.value) ||
+            localStorage.getItem('swiftflame_ref_code') ||
+            ''
+        ).trim().toUpperCase();
+
+        let referralBonusAmount = 0;
+        let verifiedRefCode = null;
+
+        if (referralCode && typeof supabaseClient !== 'undefined') {
+            const { data: partner } = await supabaseClient
+                .from('referral_partners')
+                .select('code, bonus_per_order')
+                .eq('code', referralCode)
+                .eq('is_active', true)
+                .maybeSingle();
+
+            if (partner) {
+                verifiedRefCode = partner.code;
+                referralBonusAmount = Number(partner.bonus_per_order || 100);
+            }
+        }
+
+        // 2. Create order with referral tracking attached
         const created = await SwiftFlameDB.createOrder({
             id: orderId,
             tenant_id: station.id,
@@ -559,8 +585,17 @@ async function placeOrderAndTrack() {
             stage: 1,
             payment_method: paymentLabel,
             payment_status: isStkPush ? 'Awaiting M-Pesa PIN' : 'Unpaid',
-            empty_returned: hasRefillSwap
+            empty_returned: hasRefillSwap,
+            referral_code: verifiedRefCode,
+            referral_bonus_amount: referralBonusAmount,
+            referral_paid: false
         });
+
+        // Clear saved referral code after successful order
+        if (verifiedRefCode) {
+            localStorage.removeItem('swiftflame_ref_code');
+            if (refInputEl) refInputEl.value = '';
+        }
 
         // Alert Station Manager via automated SMS / WhatsApp Edge Function
         if (typeof supabaseClient !== 'undefined') {
@@ -639,11 +674,19 @@ function checkoutWhatsApp() {
     const totalAmount = cart.reduce(function (sum, item) { return sum + item.price * item.qty; }, 0);
     const summary = cart.map(function (item) { return item.qty + 'x ' + item.brand + ' ' + item.size + ' (' + item.type + ')'; }).join('\n');
 
+    const refCode = (
+        (document.getElementById('checkout-ref-code') && document.getElementById('checkout-ref-code').value) ||
+        localStorage.getItem('swiftflame_ref_code') ||
+        ''
+    ).trim().toUpperCase();
+    const refLine = refCode ? ('Referral Code: ' + refCode + '\n') : '';
+
     const msg = encodeURIComponent(
         '🔥 *NEW GAS ORDER*\n' +
         'Branch: ' + (station ? station.name : 'SwiftFlame') + '\n' +
         'Customer: ' + custName + '\n' +
-        'Location: ' + custAddress + '\n\n' +
+        'Location: ' + custAddress + '\n' +
+        refLine + '\n' +
         summary + '\n\n' +
         'Total: KES ' + totalAmount.toLocaleString()
     );

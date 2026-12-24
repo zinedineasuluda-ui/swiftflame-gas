@@ -305,6 +305,15 @@
           </select>
         </div>
 
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">
+            Referral Code <span class="text-slate-400 font-normal">(optional — Caretaker / Kiosk)</span>
+          </label>
+          <input id="checkout-ref-code" type="text" placeholder="e.g. JOHN482"
+            oninput="this.value = this.value.toUpperCase(); localStorage.setItem('swiftflame_ref_code', this.value.trim());"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono font-bold uppercase focus:outline-none focus:border-orange-500" />
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
           <button id="place-order-btn" type="button" onclick="placeOrderAndTrack()"
             class="w-full bg-orange-600 hover:bg-orange-500 text-white font-extrabold py-3 rounded-xl text-sm transition shadow-md">
@@ -408,11 +417,26 @@
   <script src="db.js"></script>
   <script src="script.js"></script>
   <script>
-    // Auto-select depot when a customer scans a station QR code (?branch=<tenant_id>)
-    (function autoSelectBranchFromQr() {
-      const qrBranchId = new URLSearchParams(window.location.search).get('branch');
-      if (!qrBranchId) return;
+    // Auto-select depot & capture referral code from QR scan (?branch=<id>&ref=<code>)
+    (function autoSelectBranchAndRefFromQr() {
+      const params = new URLSearchParams(window.location.search);
+      const qrBranchId = params.get('branch');
+      const qrRefCode = params.get('ref');
 
+      // 1. Capture & pre-fill referral code if scanned from a caretaker/watchman/mama mboga QR
+      if (qrRefCode) {
+        const cleanRef = qrRefCode.trim().toUpperCase();
+        localStorage.setItem('swiftflame_ref_code', cleanRef);
+        const refInput = document.getElementById('checkout-ref-code');
+        if (refInput) refInput.value = cleanRef;
+      } else {
+        const savedRef = localStorage.getItem('swiftflame_ref_code');
+        const refInput = document.getElementById('checkout-ref-code');
+        if (savedRef && refInput) refInput.value = savedRef;
+      }
+
+      // 2. Auto-select station branch
+      if (!qrBranchId) return;
       localStorage.setItem('swiftflame_selected_branch', qrBranchId);
 
       let attempts = 0;
@@ -429,8 +453,6 @@
           } else {
             select.dispatchEvent(new Event('change'));
           }
-          // Uncomment to lock the dropdown after a QR scan:
-          // select.disabled = true;
         } else if (attempts >= 40) {
           clearInterval(timer);
         }
