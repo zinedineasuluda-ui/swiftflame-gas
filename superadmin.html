@@ -24,13 +24,14 @@
     html.light section,
     html.light #superSettingsCard,
     html.light #superLoginCard,
-    html.light #shopDetailsCard {
+    html.light #saShopDrawerCard {
       background-color: #ffffff !important;
       border-color: #e2e8f0 !important;
       color: #0f172a !important;
     }
     html.light .bg-slate-950,
-    html.light .bg-slate-950\/60 {
+    html.light .bg-slate-950\/60,
+    html.light .bg-slate-900\/80 {
       background-color: #f1f5f9 !important;
       border-color: #cbd5e1 !important;
     }
@@ -48,7 +49,8 @@
       color: #475569 !important;
     }
     html.light input,
-    html.light select {
+    html.light select,
+    html.light textarea {
       background-color: #ffffff !important;
       color: #0f172a !important;
       border-color: #cbd5e1 !important;
@@ -105,77 +107,227 @@
     </div>
   </div>
 
-  <!-- SHOP & MANAGER DETAILS MODAL -->
-  <div id="shopDetailsModal" onclick="if(event.target===this) closeShopDetailsModal()"
-    class="fixed inset-0 bg-slate-950/85 hidden items-center justify-center z-50 p-4 overflow-y-auto">
-    <div id="shopDetailsCard" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 my-8">
-      <div class="flex items-start justify-between border-b border-slate-800 pb-3 gap-3">
+  <!-- SLIDE-OVER DRAWER: SINGLE SHOP INSPECTOR, EPRA COMPLIANCE & CYLINDER LOG -->
+  <div id="saShopDrawerOverlay" onclick="if(event.target===this) closeShopDrawer()"
+    class="fixed inset-0 bg-slate-950/80 hidden z-50 flex justify-end">
+    <div id="saShopDrawerCard" class="bg-slate-900 border-l border-slate-800 w-full max-w-2xl h-full overflow-y-auto shadow-2xl flex flex-col">
+
+      <!-- Sticky Drawer Header -->
+      <div class="sticky top-0 bg-slate-950 border-b border-slate-800 px-5 py-4 flex items-center justify-between gap-3 z-10">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h2 id="detailShopTitle" class="text-lg font-extrabold text-white">Shop Details</h2>
-            <span id="detailShopStatus" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Active</span>
-            <span id="detailExpiryBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300">—</span>
+            <h2 id="drawerShopName" class="text-base sm:text-lg font-extrabold text-white">Shop Details</h2>
+            <span id="drawerFeaturedBadge" class="hidden text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-400 text-slate-950">⭐ Featured</span>
+            <span id="drawerVerificationBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Verified</span>
           </div>
-          <p id="detailShopSlug" class="text-xs text-amber-400 font-bold mt-0.5">/slug</p>
+          <p id="drawerShopMeta" class="text-[11px] text-amber-400 font-bold mt-0.5">/slug • Zone • Phone</p>
         </div>
-        <button onclick="closeShopDetailsModal()" class="text-slate-400 hover:text-white font-bold text-lg px-2">✕</button>
+        <button onclick="closeShopDrawer()" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
       </div>
 
-      <!-- Branch Information Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[10px] font-extrabold uppercase text-slate-400">WhatsApp Dispatch Number</div>
-          <div id="detailWhatsapp" class="text-sm font-bold text-white mt-1">—</div>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[10px] font-extrabold uppercase text-slate-400">M-Pesa Till / Paybill</div>
-          <div id="detailMpesa" class="text-sm font-bold text-white mt-1">—</div>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 sm:col-span-2">
-          <div class="text-[10px] font-extrabold uppercase text-slate-400">Delivery Coverage Areas / Estates</div>
-          <div id="detailEstates" class="text-sm font-bold text-white mt-1">—</div>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[10px] font-extrabold uppercase text-slate-400">Subscription Plan</div>
-          <div id="detailPlan" class="text-sm font-bold text-amber-400 mt-1">—</div>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-          <div class="text-[10px] font-extrabold uppercase text-slate-400">Subscription Expires On</div>
-          <div id="detailExpiresAt" class="text-sm font-bold text-white mt-1">—</div>
-        </div>
-      </div>
+      <!-- Drawer Content -->
+      <div class="p-5 space-y-6 flex-1 text-xs">
 
-      <!-- Linked Station Manager & Staff Section -->
-      <div class="space-y-2.5 border-t border-slate-800 pt-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Station Manager &amp; Linked Staff</h3>
-          <span id="detailStaffCount" class="text-[11px] font-bold text-slate-400">Loading...</span>
+        <!-- A. Verification Workflow & Featured Toggle -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Verification &amp; Marketplace Ranking</div>
+            <label class="inline-flex items-center gap-2 text-xs font-extrabold cursor-pointer bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl text-amber-300">
+              <input type="checkbox" id="drawerFeaturedToggle" onchange="toggleShopFeatured(this.checked)" class="rounded accent-orange-500" />
+              <span>⭐ Feature / Top Ranking</span>
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="updateShopStatus(activeDrawerShop.id, 'verified')"
+              class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+              ✅ Approve / Verify
+            </button>
+            <button onclick="promptRejectShop()"
+              class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition">
+              ❌ Reject (with Reason)
+            </button>
+            <button onclick="updateShopStatus(activeDrawerShop.id, 'suspended')"
+              class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+              ⏸️ Suspend Shop
+            </button>
+          </div>
+          <div id="drawerRejectionNote" class="hidden text-xs bg-rose-500/15 border border-rose-500/40 text-rose-300 rounded-xl p-2.5"></div>
         </div>
-        <div id="detailStaffList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
-          <div class="text-xs text-slate-500 py-3">Loading manager details...</div>
-        </div>
-      </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
-        <div class="flex flex-wrap items-center gap-2">
+        <!-- B. Mandatory Kenyan EPRA Compliance Documents -->
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">📄 Mandatory EPRA &amp; Kenyan Compliance Docs</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-white">EPRA Retail LPG Licence</span>
+                <span id="drawerEpraExpiryBadge" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded"></span>
+              </div>
+              <input type="url" id="docEpraUrl" placeholder="Paste licence PDF/Image URL"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white" />
+              <div class="flex items-center gap-2">
+                <label class="text-[10px] font-bold text-slate-400 whitespace-nowrap">Expiry:</label>
+                <input type="date" id="docEpraExpiry"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white" />
+              </div>
+              <a id="previewEpraUrl" href="#" target="_blank" rel="noopener" class="hidden text-[11px] font-bold text-amber-400 hover:underline">↗ Preview Licence</a>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
+              <div class="font-extrabold text-white">County Permit &amp; Fire Clearance</div>
+              <input type="url" id="docCountyUrl" placeholder="Paste permit PDF/Image URL"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white" />
+              <a id="previewCountyUrl" href="#" target="_blank" rel="noopener" class="hidden text-[11px] font-bold text-amber-400 hover:underline">↗ Preview Permit</a>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
+              <div class="font-extrabold text-white">LPG Brand Auth Letters</div>
+              <input type="text" id="docBrandsList" placeholder="K-Gas, TotalEnergies, Pro Gas..."
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white" />
+              <input type="url" id="docBrandAuthUrl" placeholder="Paste PDF/Image URL"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white" />
+              <a id="previewBrandAuthUrl" href="#" target="_blank" rel="noopener" class="hidden text-[11px] font-bold text-amber-400 hover:underline">↗ Preview Auth Letter</a>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
+              <div class="font-extrabold text-white">Weighing Scale Calibration Cert</div>
+              <input type="url" id="docScaleUrl" placeholder="Paste certificate PDF/Image URL"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white" />
+              <a id="previewScaleUrl" href="#" target="_blank" rel="noopener" class="hidden text-[11px] font-bold text-amber-400 hover:underline">↗ Preview Certificate</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- C. Subscription Tier & Hyper-Local Delivery Settings -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+            <h4 class="text-[11px] font-extrabold uppercase text-amber-400">💳 Subscription &amp; Pricing Tier</h4>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">Plan Tier</label>
+              <select id="drawerSubTier" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white">
+                <option value="starter">Starter (Pilot / Free + KSh 60–80/order)</option>
+                <option value="standard">Standard Shop (KSh 1,500/mo + KSh 0–30)</option>
+                <option value="pro">Pro / Depot (KSh 3,500/mo, Unlimited)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">Subscription Status</label>
+              <select id="drawerSubStatus" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white">
+                <option value="active">✅ Active</option>
+                <option value="grace_period">⏳ Grace Period</option>
+                <option value="past_due">⚠️ Past Due</option>
+                <option value="expired">❌ Expired</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">Trial Ends At</label>
+              <input type="date" id="drawerTrialEnds" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            </div>
+            <button type="button" onclick="markManualSubPayment()"
+              class="w-full py-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs transition">
+              ✅ Mark Manual M-Pesa Payment Received
+            </button>
+            <button type="button" id="detailRenewBtn"
+              class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition">
+              💳 Renew +30 Days (RPC)
+            </button>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+            <h4 class="text-[11px] font-extrabold uppercase text-amber-400">📍 Hyper-Local Delivery</h4>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">Estate / Zone</label>
+              <input type="text" id="drawerEstateZone" placeholder="e.g. Mihango, Utawala, Roysambu"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">GPS Coords / Google Maps Pin</label>
+              <input type="text" id="drawerGpsCoords" placeholder="-1.286389, 36.817223"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">Delivery Radius (km)</label>
+              <input type="number" step="0.5" min="1" max="25" id="drawerRadiusKm"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white" />
+            </div>
+            <div class="text-[11px] text-slate-400 pt-1">
+              M-Pesa Till/Paybill: <strong id="detailMpesa" class="text-white">—</strong> •
+              WhatsApp: <strong id="detailWhatsapp" class="text-white">—</strong>
+            </div>
+            <button type="button" onclick="saveDrawerShopDetails()"
+              class="w-full py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-xs transition">
+              💾 Save Compliance, Plan &amp; Zone
+            </button>
+          </div>
+        </div>
+
+        <!-- D. Payout & Commission Tracker -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase text-amber-400">💰 Commission &amp; Payout Tracker</div>
+            <div class="text-xs text-slate-300 mt-1">
+              Pending: <strong id="drawerPendingComm" class="text-amber-400">KSh 0</strong> •
+              Settled: <strong id="drawerSettledComm" class="text-emerald-400">KSh 0</strong>
+            </div>
+          </div>
+          <button type="button" onclick="settleShopCommissions()"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition">
+            Settle Pending via M-Pesa
+          </button>
+        </div>
+
+        <!-- E. Searchable EPRA Order & Cylinder Log -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">📋 EPRA Order &amp; Cylinder Log</h3>
+            <input type="text" id="drawerOrderSearch" oninput="renderDrawerOrderLog()"
+              placeholder="Search brand, serial #, size..."
+              class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-white w-52 focus:outline-none focus:border-orange-500" />
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="border-b border-slate-800 text-[10px] font-extrabold uppercase text-slate-400">
+                <tr>
+                  <th class="py-2 px-3">Brand / Size</th>
+                  <th class="py-2 px-3">Seal / Serial #</th>
+                  <th class="py-2 px-3">Net Wt</th>
+                  <th class="py-2 px-3">Total</th>
+                  <th class="py-2 px-3">Payment</th>
+                </tr>
+              </thead>
+              <tbody id="drawerOrdersTableBody" class="divide-y divide-slate-800">
+                <tr><td colspan="5" class="py-4 text-center text-slate-500">No completed orders yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- F. Linked Station Manager & Staff -->
+        <div class="space-y-2.5 border-t border-slate-800 pt-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Station Manager &amp; Linked Staff</h3>
+            <span id="detailStaffCount" class="text-[11px] font-bold text-slate-400">Loading...</span>
+          </div>
+          <div id="detailStaffList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <div class="text-xs text-slate-500 py-2">Loading manager details...</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 border-t border-slate-800 pt-4">
           <a id="detailStorefrontLink" href="index.html" target="_blank"
             class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
             ↗ Open Branch Storefront
           </a>
-          <button id="detailRenewBtn" type="button"
-            class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition">
-            💳 Renew +30 Days
+          <button onclick="closeShopDrawer()"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-400 text-slate-950 transition">
+            Close Drawer
           </button>
         </div>
-        <button onclick="closeShopDetailsModal()"
-          class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-400 text-slate-950 transition">
-          Close
-        </button>
       </div>
     </div>
   </div>
 
-  <!-- SUPER ADMIN SETTINGS MODAL (THEME + CHANGE PHONE & PIN / PASSWORD) -->
+  <!-- SUPER ADMIN SETTINGS MODAL -->
   <div id="superSettingsModal" onclick="if(event.target===this) closeSuperSettingsModal()"
     class="fixed inset-0 bg-slate-950/85 hidden items-center justify-center z-50 p-4">
     <div id="superSettingsCard" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
@@ -187,7 +339,6 @@
         <button onclick="closeSuperSettingsModal()" class="text-slate-400 hover:text-white font-bold text-lg px-2">✕</button>
       </div>
 
-      <!-- Theme Switcher -->
       <div class="space-y-2">
         <label class="block text-[11px] font-extrabold uppercase text-slate-400">Appearance Theme</label>
         <div class="grid grid-cols-2 gap-2.5">
@@ -202,7 +353,6 @@
         </div>
       </div>
 
-      <!-- Update Phone & PIN / Password Form -->
       <form onsubmit="saveSuperSecuritySettings(event)" class="space-y-3 border-t border-slate-800 pt-4">
         <div class="text-[11px] font-extrabold uppercase text-slate-400">Update Login Phone &amp; PIN / Password</div>
         <div>
@@ -251,7 +401,7 @@
             SwiftFlame SaaS • Super Admin
           </div>
           <div id="superAdminSubtitle" class="text-[11px] text-slate-400 truncate">
-            Platform Licensing &amp; Branch Control
+            Platform Licensing &amp; EPRA Compliance Console
           </div>
         </div>
       </div>
@@ -285,35 +435,41 @@
   </div>
 
   <!-- MAIN CONTENT -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8 flex-1">
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
 
-    <!-- KPI CARDS -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Licensed Gas Shops</div>
-        <div id="kpiTotalShops" class="text-3xl font-extrabold text-white mt-2">0</div>
-        <div class="text-xs text-slate-500 mt-1">Total registered depots</div>
+    <!-- 1. TOP KPI SUMMARY CARDS -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Total Active Shops</div>
+        <div id="kpiActiveShops" class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Verified &amp; live on marketplace</div>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Active Subscriptions</div>
-        <div id="kpiActiveShops" class="text-3xl font-extrabold text-white mt-2">0</div>
-        <div class="text-xs text-slate-500 mt-1">Live on customer storefront</div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">Pending Approvals</div>
+        <div id="kpiPendingShops" class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Awaiting EPRA doc review</div>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <div class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Est. Monthly SaaS Revenue</div>
-        <div id="kpiMonthlyRevenue" class="text-3xl font-extrabold text-white mt-2">KES 0</div>
-        <div class="text-xs text-slate-500 mt-1">Recurring depot subscriptions</div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-rose-400">Expiring Licenses</div>
+        <div id="kpiExpiringDocs" class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">EPRA licence &lt; 30 days left</div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-400">Monthly Sub Revenue</div>
+        <div id="kpiMonthlyRevenue" class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5">KSh 0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Active Standard &amp; Pro plans</div>
       </div>
     </section>
 
-    <!-- ONBOARD NEW GAS SHOP / STATION FORM -->
+    <!-- 2. ONBOARD NEW GAS SHOP / STATION FORM -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
       <div>
         <h2 class="text-lg font-extrabold text-white">+ Onboard New Gas Shop / Station</h2>
         <p class="text-xs text-slate-400 mt-0.5">
-          Creates a new branch in <code class="text-amber-400">tenants</code> (with a 30-day billing cycle) and auto-creates the Station Manager account in <code class="text-amber-400">profiles</code>.
+          Creates a new branch in <code class="text-amber-400">tenants</code> and auto-creates the Station Manager account in <code class="text-amber-400">profiles</code>.
         </p>
       </div>
 
@@ -326,7 +482,7 @@
 
         <div>
           <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">URL Slug (No Spaces) *</label>
-          <input id="shopSlug" type="text" required placeholder="e.g. thikard"
+          <input id="shopSlug" type="text" required placeholder="e.g. mihango"
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
         </div>
 
@@ -343,8 +499,8 @@
         </div>
 
         <div>
-          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Delivery Coverage Estates</label>
-          <input id="shopEstates" type="text" placeholder="e.g. Thika Rd, Kahawa, Roysambu"
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Estate / Zone</label>
+          <input id="shopEstates" type="text" placeholder="e.g. Mihango, Utawala, Roysambu"
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
         </div>
 
@@ -352,9 +508,9 @@
           <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Subscription Plan</label>
           <select id="shopPlan"
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500">
-            <option value="Starter (KES 3,500)">Starter Depot (KES 3,500/mo)</option>
-            <option value="Pro (KES 7,500)">Pro Multi-Rider (KES 7,500/mo)</option>
-            <option value="Enterprise (KES 15,000)">Enterprise Distributor (KES 15,000/mo)</option>
+            <option value="starter">Starter (Pilot / Free + KSh 60–80/order)</option>
+            <option value="standard">Standard Shop (KSh 1,500/mo + KSh 0–30)</option>
+            <option value="pro">Pro / Depot (KSh 3,500/mo, Unlimited)</option>
           </select>
         </div>
 
@@ -371,7 +527,7 @@
         </div>
 
         <div>
-          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Manager Google Email (For Google Login)</label>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Manager Google Email</label>
           <input id="managerEmail" type="email" placeholder="e.g. manager@gmail.com"
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-orange-500" />
         </div>
@@ -385,12 +541,12 @@
       </form>
     </section>
 
-    <!-- LICENSED GAS SHOPS & SUBSCRIPTIONS LIST -->
+    <!-- 3. SHOPS MANAGEMENT & EPRA COMPLIANCE LIST -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-extrabold text-white">Licensed Gas Shops &amp; Subscriptions</h2>
-          <p class="text-xs text-slate-400">Expired shops auto-pause on load. Approve pending sign-ups, change plan tiers, renew +30 days, or inspect shop details.</p>
+          <h2 class="text-lg font-extrabold text-white">Shops Management &amp; EPRA Compliance</h2>
+          <p class="text-xs text-slate-400">Filter by zone, compliance status, or tier. Click Inspect to open the slide-over drawer.</p>
         </div>
         <button onclick="loadAllTenants()"
           class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition">
@@ -398,8 +554,52 @@
         </button>
       </div>
 
-      <div id="shopsList" class="space-y-3">
-        <div class="text-sm text-slate-500 py-6 text-center">Loading licensed shops...</div>
+      <!-- Search & Filter Bar -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <input type="text" id="saShopSearch" oninput="renderShopsList()"
+          placeholder="Search shop name, phone, or brand..."
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-orange-500" />
+
+        <select id="saFilterZone" onchange="renderShopsList()"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-orange-500">
+          <option value="">All Estates / Zones</option>
+        </select>
+
+        <select id="saFilterStatus" onchange="renderShopsList()"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-orange-500">
+          <option value="">All Compliance Statuses</option>
+          <option value="pending_review">⏳ Pending Review</option>
+          <option value="verified">✅ Verified / Active</option>
+          <option value="suspended">⏸️ Suspended</option>
+          <option value="rejected">❌ Rejected</option>
+        </select>
+
+        <select id="saFilterTier" onchange="renderShopsList()"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-orange-500">
+          <option value="">All Subscription Tiers</option>
+          <option value="starter">Starter (Pilot / Free)</option>
+          <option value="standard">Standard Shop</option>
+          <option value="pro">Pro / Depot</option>
+        </select>
+      </div>
+
+      <!-- Responsive Shops Table -->
+      <div class="overflow-x-auto border border-slate-800 rounded-xl">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-slate-950 border-b border-slate-800 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <tr>
+              <th class="py-3 px-4">Shop &amp; Zone</th>
+              <th class="py-3 px-4">EPRA Status &amp; Expiry</th>
+              <th class="py-3 px-4">Subscription</th>
+              <th class="py-3 px-4">Performance</th>
+              <th class="py-3 px-4">Pending Comm.</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="shopsTableBody" class="divide-y divide-slate-800 text-xs">
+            <tr><td colspan="6" class="py-8 text-center text-slate-500">Loading licensed shops...</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -407,77 +607,37 @@
 
   <script src="db.js"></script>
   <script>
-    const PLAN_OPTIONS = [
-      { value: 'Starter (KES 3,500)', label: 'Starter • KES 3,500/mo', price: 3500 },
-      { value: 'Pro (KES 7,500)', label: 'Pro • KES 7,500/mo', price: 7500 },
-      { value: 'Enterprise (KES 15,000)', label: 'Enterprise • KES 15,000/mo', price: 15000 }
-    ];
+    const TIER_PRICING = {
+      starter:  { label: 'Starter (Pilot)', monthly: 0,    commissionRange: 'KSh 60–80' },
+      standard: { label: 'Standard Shop',   monthly: 1500, commissionRange: 'KSh 0–30'  },
+      pro:      { label: 'Pro / Depot',     monthly: 3500, commissionRange: 'Unlimited' }
+    };
 
     let currentSuperAdmin = null;
     let allTenants = [];
     let allStaffProfiles = [];
+    let allOrders = [];
+    let activeDrawerShop = null;
 
-    function normalizePlanValue(rawPlan) {
-      const p = String(rawPlan || '').toLowerCase();
-      if (p.includes('15,000') || p.includes('15000') || p.includes('enterprise')) {
-        return 'Enterprise (KES 15,000)';
-      }
-      if (p.includes('7,500') || p.includes('7500') || p.includes('pro')) {
-        return 'Pro (KES 7,500)';
-      }
-      return 'Starter (KES 3,500)';
+    function normalizeTier(raw) {
+      const p = String(raw || '').toLowerCase();
+      if (p.includes('pro') || p.includes('enterprise') || p.includes('3500') || p.includes('15,000') || p.includes('7,500')) return 'pro';
+      if (p.includes('standard') || p.includes('1500') || p.includes('1000')) return 'standard';
+      return 'starter';
     }
 
-    function getPlanMonthlyPrice(rawPlan) {
-      const normalized = normalizePlanValue(rawPlan);
-      const match = PLAN_OPTIONS.find(opt => opt.value === normalized);
-      return match ? match.price : 3500;
+    function normalizeVerificationStatus(shop) {
+      const s = String(shop.verification_status || shop.status || '').toLowerCase();
+      if (s === 'pending' || s === 'pending_review') return 'pending_review';
+      if (s === 'rejected') return 'rejected';
+      if (s === 'suspended' || shop.is_active === false) return 'suspended';
+      return 'verified';
     }
 
-    function getSubscriptionBadgeInfo(expiresAtStr) {
-      if (!expiresAtStr) {
-        return {
-          text: 'No Expiry Set',
-          badgeClass: 'bg-slate-800 text-slate-300',
-          isExpired: false,
-          formattedDate: 'Not configured'
-        };
-      }
-
-      const expiresAt = new Date(expiresAtStr);
-      const now = new Date();
-      const diffMs = expiresAt.getTime() - now.getTime();
-      const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-      const formattedDate = expiresAt.toLocaleDateString('en-KE', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
-      });
-
-      if (diffMs <= 0) {
-        return {
-          text: `Expired (${Math.abs(daysLeft)}d ago)`,
-          badgeClass: 'bg-rose-500/20 text-rose-400 border border-rose-500/40',
-          isExpired: true,
-          formattedDate
-        };
-      }
-
-      if (daysLeft <= 5) {
-        return {
-          text: `⏳ ${daysLeft}d left`,
-          badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
-          isExpired: false,
-          formattedDate
-        };
-      }
-
-      return {
-        text: `✅ ${daysLeft}d left`,
-        badgeClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
-        isExpired: false,
-        formattedDate
-      };
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const diff = new Date(dateStr).getTime() - Date.now();
+      return Math.ceil(diff / (1000 * 60 * 60 * 24));
     }
 
     function showSuperToast(msg) {
@@ -541,16 +701,12 @@
         alert('Session expired. Please sign in again.');
         return;
       }
-
       const newPhone = document.getElementById('settingsSuperPhoneInput').value.trim();
       const currentPin = document.getElementById('currentSuperPinInput').value.trim();
       const newPin = document.getElementById('newSuperPinInput').value.trim();
       const confirmPin = document.getElementById('confirmSuperPinInput').value.trim();
 
-      if (newPin !== confirmPin) {
-        alert('❌ New PIN and Confirm PIN do not match.');
-        return;
-      }
+      if (newPin !== confirmPin) { alert('❌ New PIN and Confirm PIN do not match.'); return; }
 
       const btn = document.getElementById('saveSuperSettingsBtn');
       btn.disabled = true;
@@ -563,7 +719,6 @@
           p_current_pin: currentPin,
           p_new_pin: newPin
         });
-
         if (error) throw error;
 
         currentSuperAdmin.phone = newPhone;
@@ -633,7 +788,6 @@
         const { data: { session } } = await supabaseClient.auth.getSession();
         if (session && session.user && session.user.email) {
           const email = session.user.email.toLowerCase();
-
           const { data: profile, error } = await supabaseClient
             .from('profiles')
             .select('*')
@@ -648,7 +802,6 @@
             alert(`⛔ Access Denied: ${email} is not the registered platform owner.`);
             return false;
           }
-
           localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
           currentSuperAdmin = profile;
           return true;
@@ -667,7 +820,6 @@
               .in('role', ['superadmin', 'super_admin'])
               .eq('is_approved', true)
               .maybeSingle();
-
             if (freshProfile) {
               currentSuperAdmin = freshProfile;
               localStorage.setItem('swiftflame_current_user', JSON.stringify(freshProfile));
@@ -678,7 +830,6 @@
       } catch (e) {
         console.warn('Invalid superadmin session JSON:', e);
       }
-
       localStorage.removeItem('swiftflame_current_user');
       return false;
     }
@@ -701,7 +852,7 @@
     }
 
     // =========================================================================
-    // 3. ENFORCE EXPIRY, LOAD SHOPS & STAFF, SUBSCRIPTION ACTIONS
+    // 3. LOAD TENANTS, STAFF & ORDERS + KPIS + FILTERS
     // =========================================================================
     async function loadAllTenants() {
       try {
@@ -713,9 +864,10 @@
         console.warn('Subscription expiry RPC skipped:', err.message);
       }
 
-      const [tenantsRes, profilesRes] = await Promise.all([
+      const [tenantsRes, profilesRes, ordersRes] = await Promise.all([
         supabaseClient.from('tenants').select('*').order('created_at', { ascending: false }),
-        supabaseClient.from('profiles').select('*')
+        supabaseClient.from('profiles').select('*'),
+        supabaseClient.from('orders').select('*').order('created_at', { ascending: false })
       ]);
 
       if (tenantsRes.error) {
@@ -725,343 +877,418 @@
 
       allTenants = tenantsRes.data || [];
       allStaffProfiles = profilesRes.data || [];
+      allOrders = ordersRes.data || [];
+
+      populateZoneFilter();
       updateSuperKpis();
       renderShopsList();
     }
 
+    function populateZoneFilter() {
+      const select = document.getElementById('saFilterZone');
+      if (!select) return;
+      const current = select.value;
+      const zones = [...new Set(allTenants.map(s => s.estate_zone || s.delivery_estates).filter(Boolean))].sort();
+      select.innerHTML = `<option value="">All Estates / Zones</option>` +
+        zones.map(z => `<option value="${z}" ${z === current ? 'selected' : ''}>${z}</option>`).join('');
+    }
+
     function updateSuperKpis() {
-      const total = allTenants.length;
-      const activeList = allTenants.filter(t => {
-        const status = String(t.status || '').toLowerCase();
-        return status !== 'pending' && status !== 'rejected' && Boolean(t.is_active ?? true);
-      });
-      const activeCount = activeList.length;
+      const activeCount = allTenants.filter(t => normalizeVerificationStatus(t) === 'verified').length;
+      const pendingCount = allTenants.filter(t => normalizeVerificationStatus(t) === 'pending_review').length;
+      const expiringCount = allTenants.filter(t => {
+        const d = daysUntil(t.epra_license_expiry);
+        return d !== null && d <= 30;
+      }).length;
+      const monthlyRevenue = allTenants
+        .filter(t => (t.subscription_status || 'active') === 'active' && normalizeVerificationStatus(t) === 'verified')
+        .reduce((sum, t) => sum + (TIER_PRICING[normalizeTier(t.subscription_tier || t.subscription_plan)]?.monthly || 0), 0);
 
-      const monthlyRev = activeList.reduce((sum, t) => {
-        return sum + getPlanMonthlyPrice(t.subscription_plan || t.plan);
-      }, 0);
-
-      document.getElementById('kpiTotalShops').textContent = total;
       document.getElementById('kpiActiveShops').textContent = activeCount;
-      document.getElementById('kpiMonthlyRevenue').textContent = `KES ${monthlyRev.toLocaleString()}`;
+      document.getElementById('kpiPendingShops').textContent = pendingCount;
+      document.getElementById('kpiExpiringDocs').textContent = expiringCount;
+      document.getElementById('kpiMonthlyRevenue').textContent = `KSh ${monthlyRevenue.toLocaleString()}`;
     }
 
-    function getShopWhatsApp(shop) {
-      return shop.whatsapp_number || shop.whatsapp || shop.phone || shop.contact_phone || 'Not set';
+    function getShopMetrics(shop) {
+      const shopOrders = allOrders.filter(o => String(o.tenant_id) === String(shop.id));
+      const completed = shopOrders.filter(o => ['delivered', 'completed', 'stage_4'].includes((o.status || '').toLowerCase()));
+      const completionRate = shopOrders.length > 0 ? Math.round((completed.length / shopOrders.length) * 100) : 100;
+      const pendingComm = completed.filter(o => !o.commission_settled).reduce((s, o) => s + Number(o.commission_amount || 0), 0);
+      const settledComm = completed.filter(o => o.commission_settled).reduce((s, o) => s + Number(o.commission_amount || 0), 0);
+      return { completed, completionRate, pendingComm, settledComm, totalOrders: shopOrders.length };
     }
 
-    function getShopEstates(shop) {
-      return shop.delivery_estates || shop.coverage_areas || shop.estates || shop.location || 'General Coverage';
-    }
+    function renderShopsList() {
+      const tbody = document.getElementById('shopsTableBody');
+      if (!tbody) return;
 
-    function getShopMpesa(shop) {
-      return shop.mpesa_till || shop.till_number || shop.paybill || 'Not set';
-    }
+      const q = (document.getElementById('saShopSearch')?.value || '').trim().toLowerCase();
+      const zone = document.getElementById('saFilterZone')?.value || '';
+      const statusFilter = document.getElementById('saFilterStatus')?.value || '';
+      const tierFilter = document.getElementById('saFilterTier')?.value || '';
 
-    async function updateTenantPlan(tenantId, newPlan) {
-      const { error } = await supabaseClient
-        .from('tenants')
-        .update({ subscription_plan: newPlan })
-        .eq('id', tenantId);
-
-      if (error) {
-        alert('❌ Failed to update subscription plan: ' + error.message);
-        return;
-      }
-
-      showSuperToast(`💼 Plan updated to ${newPlan}`);
-      await loadAllTenants();
-    }
-
-    async function renewTenantSubscription(tenantId, shopName, days = 30) {
-      const shop = allTenants.find(t => String(t.id) === String(tenantId));
-      const currentPlan = normalizePlanValue(shop?.subscription_plan || shop?.plan);
-
-      const { data: newExpiry, error } = await supabaseClient.rpc('renew_tenant_subscription', {
-        p_tenant_id: tenantId,
-        p_days: days,
-        p_plan: currentPlan
+      const filtered = allTenants.filter(s => {
+        const sZone = s.estate_zone || s.delivery_estates || '';
+        const matchQ = !q ||
+          (s.name || '').toLowerCase().includes(q) ||
+          (s.whatsapp_number || s.phone || '').toLowerCase().includes(q) ||
+          (s.brand_auth_brands || '').toLowerCase().includes(q);
+        const matchZone = !zone || sZone === zone;
+        const matchStatus = !statusFilter || normalizeVerificationStatus(s) === statusFilter;
+        const matchTier = !tierFilter || normalizeTier(s.subscription_tier || s.subscription_plan) === tierFilter;
+        return matchQ && matchZone && matchStatus && matchTier;
       });
 
-      if (error) {
-        alert('❌ Failed to renew subscription: ' + error.message);
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500">No shops match your current filters.</td></tr>`;
         return;
       }
 
-      const formatted = newExpiry
-        ? new Date(newExpiry).toLocaleDateString('en-KE', { year: 'numeric', month: 'short', day: 'numeric' })
-        : `+${days} days`;
+      const statusBadges = {
+        verified: 'bg-emerald-500/20 text-emerald-400',
+        pending_review: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+        suspended: 'bg-slate-700 text-slate-200',
+        rejected: 'bg-rose-500/20 text-rose-400'
+      };
 
-      showSuperToast(`💳 ${shopName} renewed (+${days}d) • Active until ${formatted}`);
-      await loadAllTenants();
+      tbody.innerHTML = filtered.map(shop => {
+        const m = getShopMetrics(shop);
+        const vStatus = normalizeVerificationStatus(shop);
+        const tierKey = normalizeTier(shop.subscription_tier || shop.subscription_plan);
+        const tierMeta = TIER_PRICING[tierKey] || TIER_PRICING.starter;
+        const dLeft = daysUntil(shop.epra_license_expiry);
+        const expiryBadge = dLeft === null
+          ? `<span class="text-[10px] text-slate-500">No expiry date</span>`
+          : dLeft < 0
+            ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">Expired</span>`
+            : dLeft <= 30
+              ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">⚠ Expiring (${dLeft}d)</span>`
+              : `<span class="text-[10px] font-bold text-slate-400">Valid (${dLeft}d)</span>`;
 
-      const modal = document.getElementById('shopDetailsModal');
-      if (modal && !modal.classList.contains('hidden')) {
-        openShopDetailsModal(tenantId);
-      }
+        const avgDel = Number(shop.avg_delivery_mins || 0);
+        const slowFlag = avgDel > 40 ? 'text-rose-400 font-extrabold' : 'text-slate-300';
+        const safeName = (shop.name || 'Shop').replace(/'/g, "\\'");
+        const isActive = vStatus === 'verified';
+
+        return `
+          <tr class="hover:bg-slate-950/60 transition">
+            <td class="py-3 px-4">
+              <div class="font-extrabold text-white flex items-center gap-1.5">
+                ${shop.name}
+                ${shop.is_featured ? '<span title="Featured Top Shop" class="text-amber-400">⭐</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-400">📍 ${shop.estate_zone || shop.delivery_estates || 'Unassigned'} • ${shop.delivery_radius_km || 3} km</div>
+            </td>
+            <td class="py-3 px-4 space-y-1">
+              <span class="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${statusBadges[vStatus]}">
+                ${vStatus.replace('_', ' ')}
+              </span>
+              <div>${expiryBadge}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-extrabold text-amber-300">${tierMeta.label}</div>
+              <div class="text-[10px] font-bold uppercase text-slate-400">${(shop.subscription_status || 'active').replace('_', ' ')}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-bold text-white">${m.completed.length} orders • ${m.completionRate}%</div>
+              <div class="text-[11px] ${slowFlag}">Avg: ${avgDel || '—'} min ${avgDel > 40 ? '⚠ Slow' : ''}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-extrabold ${m.pendingComm > 0 ? 'text-amber-400' : 'text-slate-400'}">KSh ${m.pendingComm.toLocaleString()}</div>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+              <button onclick="openShopDrawer('${shop.id}')"
+                class="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-xs transition">
+                Inspect →
+              </button>
+              <button onclick="deleteGasShop('${shop.id}', '${safeName}', ${isActive})"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/80 text-rose-300 font-bold text-xs transition">
+                🗑️
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    async function updateShopStatus(tenantId, newStatus) {
-      const isApproved = newStatus === 'approved';
+    // =========================================================================
+    // 4. SLIDE-OVER SHOP INSPECTOR DRAWER
+    // =========================================================================
+    async function openShopDrawer(tenantId) {
+      const shop = allTenants.find(t => String(t.id) === String(tenantId));
+      if (!shop) return;
+      activeDrawerShop = shop;
+      const m = getShopMetrics(shop);
+      const vStatus = normalizeVerificationStatus(shop);
+
+      document.getElementById('drawerShopName').textContent = shop.name || 'Gas Shop';
+      document.getElementById('drawerShopMeta').textContent = `/${shop.slug || ''} • ${shop.estate_zone || shop.delivery_estates || 'No Zone'} • ${shop.whatsapp_number || shop.phone || 'No Phone'}`;
+      document.getElementById('drawerFeaturedBadge').classList.toggle('hidden', !shop.is_featured);
+      document.getElementById('drawerFeaturedToggle').checked = Boolean(shop.is_featured);
+
+      const vBadge = document.getElementById('drawerVerificationBadge');
+      vBadge.textContent = vStatus.replace('_', ' ');
+      vBadge.className = `text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
+        vStatus === 'verified' ? 'bg-emerald-500/20 text-emerald-400' :
+        vStatus === 'pending_review' ? 'bg-amber-500/20 text-amber-300' :
+        vStatus === 'suspended' ? 'bg-slate-700 text-slate-200' : 'bg-rose-500/20 text-rose-400'
+      }`;
+
+      const rejNote = document.getElementById('drawerRejectionNote');
+      if (vStatus === 'rejected' && shop.rejection_reason) {
+        rejNote.textContent = 'Rejection Reason: ' + shop.rejection_reason;
+        rejNote.classList.remove('hidden');
+      } else {
+        rejNote.classList.add('hidden');
+      }
+
+      // Docs
+      document.getElementById('docEpraUrl').value = shop.epra_license_url || '';
+      document.getElementById('docEpraExpiry').value = shop.epra_license_expiry || '';
+      document.getElementById('docCountyUrl').value = shop.county_permit_url || '';
+      document.getElementById('docBrandAuthUrl').value = shop.brand_auth_url || '';
+      document.getElementById('docBrandsList').value = shop.brand_auth_brands || '';
+      document.getElementById('docScaleUrl').value = shop.scale_cert_url || '';
+
+      const setPreview = (id, url) => {
+        const el = document.getElementById(id);
+        if (url) { el.href = url; el.classList.remove('hidden'); }
+        else { el.classList.add('hidden'); }
+      };
+      setPreview('previewEpraUrl', shop.epra_license_url);
+      setPreview('previewCountyUrl', shop.county_permit_url);
+      setPreview('previewBrandAuthUrl', shop.brand_auth_url);
+      setPreview('previewScaleUrl', shop.scale_cert_url);
+
+      const dLeft = daysUntil(shop.epra_license_expiry);
+      const expBadge = document.getElementById('drawerEpraExpiryBadge');
+      expBadge.textContent = dLeft === null ? '' : dLeft < 0 ? 'Expired' : dLeft <= 30 ? `${dLeft}d left!` : `${dLeft}d valid`;
+      expBadge.className = `text-[10px] font-extrabold px-1.5 py-0.5 rounded ${dLeft !== null && dLeft <= 30 ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}`;
+
+      // Sub & Hyper-local
+      document.getElementById('drawerSubTier').value = normalizeTier(shop.subscription_tier || shop.subscription_plan);
+      document.getElementById('drawerSubStatus').value = shop.subscription_status || 'active';
+      document.getElementById('drawerTrialEnds').value = shop.trial_ends_at || '';
+      document.getElementById('drawerEstateZone').value = shop.estate_zone || shop.delivery_estates || '';
+      document.getElementById('drawerGpsCoords').value = shop.gps_coords || '';
+      document.getElementById('drawerRadiusKm').value = shop.delivery_radius_km || 3;
+
+      document.getElementById('detailMpesa').textContent = shop.mpesa_till || shop.till_number || shop.paybill || 'Not set';
+      document.getElementById('detailWhatsapp').textContent = shop.whatsapp_number || shop.phone || 'Not set';
+      document.getElementById('detailStorefrontLink').href = `index.html?shop=${encodeURIComponent(shop.slug || '')}`;
+      document.getElementById('detailRenewBtn').onclick = () => renewTenantSubscription(shop.id, shop.name || 'Shop', 30);
+
+      // Commissions
+      document.getElementById('drawerPendingComm').textContent = `KSh ${m.pendingComm.toLocaleString()}`;
+      document.getElementById('drawerSettledComm').textContent = `KSh ${m.settledComm.toLocaleString()}`;
+
+      renderDrawerOrderLog();
+
+      // Staff
+      const staff = allStaffProfiles.filter(p => String(p.tenant_id) === String(tenantId));
+      document.getElementById('detailStaffCount').textContent = `${staff.length} ${staff.length === 1 ? 'person' : 'people'}`;
+      document.getElementById('detailStaffList').innerHTML = staff.length === 0
+        ? `<div class="text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded-xl p-3">No manager or rider profile linked yet.</div>`
+        : staff.map(person => `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-white">${person.full_name || 'Unnamed Staff'} <span class="text-[10px] uppercase text-amber-400 ml-1">${person.role || 'staff'}</span></div>
+                <div class="text-[11px] text-slate-400">📞 ${person.phone || 'Not set'} • ✉️ ${person.email || 'Not set'}</div>
+              </div>
+              <span class="text-[10px] font-bold text-slate-400">Default PIN: 1234</span>
+            </div>
+          `).join('');
+
+      document.getElementById('saShopDrawerOverlay').classList.remove('hidden');
+    }
+
+    function closeShopDrawer() {
+      document.getElementById('saShopDrawerOverlay').classList.add('hidden');
+      activeDrawerShop = null;
+    }
+
+    async function updateShopStatus(tenantId, newStatus, reason = null) {
+      const isApproved = newStatus === 'verified' || newStatus === 'approved';
+      const normalizedStatus = newStatus === 'approved' ? 'verified' : newStatus;
       const shop = allTenants.find(t => String(t.id) === String(tenantId));
 
       const { error: tenantErr } = await supabaseClient
         .from('tenants')
         .update({
-          status: newStatus,
-          is_active: isApproved
+          verification_status: normalizedStatus,
+          status: isApproved ? 'approved' : normalizedStatus,
+          is_active: isApproved,
+          rejection_reason: reason
         })
         .eq('id', tenantId);
 
-      if (tenantErr) {
-        alert('❌ Failed to update shop status: ' + tenantErr.message);
-        return;
-      }
+      if (tenantErr) { alert('❌ Failed to update shop status: ' + tenantErr.message); return; }
 
-      // Also approve/unapprove the linked manager profile(s) so they can log in to admin.html
-      const { error: profileErr } = await supabaseClient
-        .from('profiles')
-        .update({ is_approved: isApproved })
-        .eq('tenant_id', tenantId);
+      await supabaseClient.from('profiles').update({ is_approved: isApproved }).eq('tenant_id', tenantId);
 
-      if (profileErr) {
-        alert('⚠️ Shop updated, but failed to update manager profile approval: ' + profileErr.message);
+      if (isApproved && shop) {
+        const rawPhone = String(shop.whatsapp_number || shop.phone || '').replace(/\D/g, '');
+        const waPhone = rawPhone.startsWith('0') ? '254' + rawPhone.slice(1) : rawPhone;
+        if (waPhone) {
+          const origin = window.location.origin;
+          const message =
+            `Hello ${shop.owner_name || 'Partner'},\n\n` +
+            `Your gas shop *${shop.name}* has been *APPROVED* on SwiftFlame! 🔥\n\n` +
+            `1️⃣ *Station Admin Login:*\n${origin}/admin.html\n\n` +
+            `2️⃣ *Your Live Storefront Link:*\n${origin}/index.html?shop=${encodeURIComponent(shop.slug || '')}`;
+          const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
+          const toast = document.getElementById('superToast');
+          if (toast) {
+            toast.innerHTML = `✅ "${shop.name}" verified! <a href="${waUrl}" target="_blank" rel="noopener" class="underline ml-2 text-amber-200">Open WhatsApp →</a>`;
+            toast.classList.remove('hidden');
+            clearTimeout(window._superToastTimer);
+            window._superToastTimer = setTimeout(() => toast.classList.add('hidden'), 15000);
+          }
+        }
       } else {
-        showSuperToast(`✅ Shop marked as ${newStatus} & manager access updated.`);
+        showSuperToast(`✅ Shop marked as ${normalizedStatus.replace('_', ' ')}`);
       }
-
-      // 1-Click WhatsApp notification when approving a shop
-      // Replace the if (confirm(...)) { window.open(waUrl, '_blank'); } block with:
-if (isApproved && shop) {
-  const rawPhone = String(shop.whatsapp_number || shop.phone || '').replace(/\D/g, '');
-  const waPhone = rawPhone.startsWith('0') ? '254' + rawPhone.slice(1) : rawPhone;
-
-  if (waPhone) {
-    const origin = window.location.origin;
-    const adminUrl = `${origin}/admin.html`;
-    const storeUrl = `${origin}/index.html?shop=${encodeURIComponent(shop.slug || '')}`;
-    const ownerName = shop.owner_name || 'Partner';
-
-    const message =
-      `Hello ${ownerName},\n\n` +
-      `Your gas shop *${shop.name}* has been *APPROVED* on SwiftFlame! 🔥\n\n` +
-      `1️⃣ *Station Admin Login:*\n${adminUrl}\n` +
-      `(Sign in with your registered phone number & password)\n\n` +
-      `2️⃣ *Your Live Storefront Link:*\n${storeUrl}\n\n` +
-      `Please log in to add your M-Pesa Till/Paybill, delivery estates, and gas cylinder stock.\n\n` +
-      `Welcome aboard!`;
-
-    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
-    const toast = document.getElementById('superToast');
-    if (toast) {
-      toast.innerHTML = `✅ "${shop.name}" approved! <a href="${waUrl}" target="_blank" rel="noopener" class="underline ml-2 text-amber-200">Open WhatsApp →</a>`;
-      toast.classList.remove('hidden');
-      clearTimeout(window._superToastTimer);
-      window._superToastTimer = setTimeout(() => toast.classList.add('hidden'), 15000);
-    }
-  }
-}
 
       await loadAllTenants();
+      if (activeDrawerShop && String(activeDrawerShop.id) === String(tenantId)) openShopDrawer(tenantId);
     }
 
-    function renderShopsList() {
-      const container = document.getElementById('shopsList');
-      if (!container) return;
+    function promptRejectShop() {
+      if (!activeDrawerShop) return;
+      const reason = prompt('Enter reason for rejecting this shop (sent to the shop):');
+      if (!reason || !reason.trim()) return;
+      updateShopStatus(activeDrawerShop.id, 'rejected', reason.trim());
+    }
 
-      if (allTenants.length === 0) {
-        container.innerHTML = `<div class="text-sm text-slate-500 py-6 text-center">No gas shops onboarded yet. Use the form above to add your first branch.</div>`;
+    async function toggleShopFeatured(checked) {
+      if (!activeDrawerShop) return;
+      const { error } = await supabaseClient.from('tenants').update({ is_featured: checked }).eq('id', activeDrawerShop.id);
+      if (error) { alert('❌ Failed: ' + error.message); return; }
+      activeDrawerShop.is_featured = checked;
+      document.getElementById('drawerFeaturedBadge').classList.toggle('hidden', !checked);
+      renderShopsList();
+      showSuperToast(checked ? '⭐ Shop boosted to Top Ranking!' : 'Removed from Top Ranking');
+    }
+
+    async function saveDrawerShopDetails() {
+      if (!activeDrawerShop) return;
+      const updates = {
+        epra_license_url: document.getElementById('docEpraUrl').value.trim() || null,
+        epra_license_expiry: document.getElementById('docEpraExpiry').value || null,
+        county_permit_url: document.getElementById('docCountyUrl').value.trim() || null,
+        brand_auth_url: document.getElementById('docBrandAuthUrl').value.trim() || null,
+        brand_auth_brands: document.getElementById('docBrandsList').value.trim() || null,
+        scale_cert_url: document.getElementById('docScaleUrl').value.trim() || null,
+        subscription_tier: document.getElementById('drawerSubTier').value,
+        subscription_plan: TIER_PRICING[document.getElementById('drawerSubTier').value]?.label || 'Starter',
+        subscription_status: document.getElementById('drawerSubStatus').value,
+        trial_ends_at: document.getElementById('drawerTrialEnds').value || null,
+        estate_zone: document.getElementById('drawerEstateZone').value.trim() || null,
+        delivery_estates: document.getElementById('drawerEstateZone').value.trim() || null,
+        gps_coords: document.getElementById('drawerGpsCoords').value.trim() || null,
+        delivery_radius_km: Number(document.getElementById('drawerRadiusKm').value) || 3
+      };
+
+      const { error } = await supabaseClient.from('tenants').update(updates).eq('id', activeDrawerShop.id);
+      if (error) { alert('❌ Save failed: ' + error.message); return; }
+      showSuperToast('✅ Compliance, subscription & zone details saved!');
+      await loadAllTenants();
+      openShopDrawer(activeDrawerShop.id);
+    }
+
+    async function markManualSubPayment() {
+      if (!activeDrawerShop) return;
+      const ref = prompt('Enter M-Pesa transaction code for this subscription payment:');
+      if (!ref || !ref.trim()) return;
+      const { error } = await supabaseClient.from('tenants').update({
+        subscription_status: 'active',
+        last_mpesa_sub_ref: ref.trim().toUpperCase()
+      }).eq('id', activeDrawerShop.id);
+      if (error) { alert('❌ Failed: ' + error.message); return; }
+      showSuperToast(`✅ Subscription marked Active (Ref: ${ref.trim().toUpperCase()})`);
+      await loadAllTenants();
+      openShopDrawer(activeDrawerShop.id);
+    }
+
+    async function settleShopCommissions() {
+      if (!activeDrawerShop) return;
+      const unpaid = allOrders.filter(o =>
+        String(o.tenant_id) === String(activeDrawerShop.id) &&
+        ['delivered', 'completed', 'stage_4'].includes((o.status || '').toLowerCase()) &&
+        !o.commission_settled
+      );
+      if (unpaid.length === 0) { alert('No unsettled commissions for this shop.'); return; }
+      const total = unpaid.reduce((s, o) => s + Number(o.commission_amount || 0), 0);
+      const ref = prompt(`Settle KSh ${total.toLocaleString()} (${unpaid.length} orders). Enter M-Pesa payout reference code:`);
+      if (!ref || !ref.trim()) return;
+
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ commission_settled: true, settlement_mpesa_ref: ref.trim().toUpperCase() })
+        .in('id', unpaid.map(o => o.id));
+      if (error) { alert('❌ Settlement failed: ' + error.message); return; }
+
+      await supabaseClient.from('shop_payouts').insert([{
+        tenant_id: activeDrawerShop.id,
+        amount: total,
+        mpesa_ref: ref.trim().toUpperCase(),
+        order_count: unpaid.length
+      }]);
+
+      showSuperToast(`✅ Settled KSh ${total.toLocaleString()} (Ref: ${ref.trim().toUpperCase()})`);
+      await loadAllTenants();
+      openShopDrawer(activeDrawerShop.id);
+    }
+
+    function renderDrawerOrderLog() {
+      if (!activeDrawerShop) return;
+      const tbody = document.getElementById('drawerOrdersTableBody');
+      const q = (document.getElementById('drawerOrderSearch')?.value || '').trim().toLowerCase();
+
+      const orders = allOrders.filter(o => {
+        if (String(o.tenant_id) !== String(activeDrawerShop.id)) return false;
+        if (!['delivered', 'completed', 'stage_4'].includes((o.status || '').toLowerCase())) return false;
+        if (!q) return true;
+        return `${o.cylinder_brand || ''} ${o.cylinder_size || ''} ${o.seal_serial_number || ''} ${o.summary || ''}`
+          .toLowerCase().includes(q);
+      });
+
+      if (orders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">No matching completed orders.</td></tr>`;
         return;
       }
 
-      container.innerHTML = allTenants.map(shop => {
-        const status = String(shop.status || 'approved').toLowerCase();
-        const isPending = status === 'pending';
-        const isRejected = status === 'rejected';
-        const isActive = !isPending && !isRejected && Boolean(shop.is_active ?? true);
-
-        const statusBadgeText = isPending
-          ? '⏳ Pending Approval'
-          : isRejected
-            ? '❌ Rejected'
-            : isActive
-              ? 'Active'
-              : 'Inactive / Suspended';
-
-        const statusBadgeClass = isPending
-          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-          : isRejected
-            ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
-            : isActive
-              ? 'bg-emerald-500/20 text-emerald-400'
-              : 'bg-rose-500/20 text-rose-400';
-
-        const normalizedPlan = normalizePlanValue(shop.subscription_plan || shop.plan);
-        const subBadge = getSubscriptionBadgeInfo(shop.subscription_expires_at);
-        const whatsapp = getShopWhatsApp(shop);
-        const estates = getShopEstates(shop);
-        const safeName = (shop.name || 'Shop').replace(/'/g, "\\'");
-
-        const staff = allStaffProfiles.filter(p => String(p.tenant_id) === String(shop.id));
-        const manager = staff.find(p => ['manager', 'admin', 'shop_admin'].includes(String(p.role).toLowerCase())) || staff[0];
-        const managerSummary = manager
-          ? `👤 ${manager.full_name || 'Manager'} (${manager.phone || 'No phone'})`
-          : (shop.owner_name ? `👤 ${shop.owner_name} (${shop.phone || 'No phone'})` : '👤 No manager linked');
-
-        const planSelectOptions = PLAN_OPTIONS.map(opt =>
-          `<option value="${opt.value}" ${opt.value === normalizedPlan ? 'selected' : ''}>${opt.label}</option>`
-        ).join('');
-
-        return `
-          <div onclick="openShopDetailsModal('${shop.id}')"
-            class="cursor-pointer border ${isPending ? 'border-amber-500/50 hover:border-amber-400 bg-amber-950/10' : isActive ? 'border-slate-800 hover:border-orange-500/50 bg-slate-950/60' : 'border-rose-900/50 hover:border-rose-500/60 bg-rose-950/10'} rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 transition">
-            <div class="space-y-1.5">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-base font-extrabold text-white">${shop.name}</span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-400">/${shop.slug || ''}</span>
-                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${statusBadgeClass}">
-                  ${statusBadgeText}
-                </span>
-                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${subBadge.badgeClass}">
-                  ${subBadge.text}
-                </span>
-              </div>
-              <div class="text-xs text-slate-400">
-                ${managerSummary} • 📱 ${whatsapp} • 📍 ${estates} • 🗓️ Expires: <span class="text-slate-200 font-semibold">${subBadge.formattedDate}</span>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 shrink-0" onclick="event.stopPropagation()">
-              ${isPending ? `
-                <button onclick="updateShopStatus('${shop.id}', 'approved')"
-                  class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
-                  ✅ Approve
-                </button>
-                <button onclick="updateShopStatus('${shop.id}', 'rejected')"
-                  class="text-xs font-extrabold px-3 py-2 rounded-xl bg-rose-900 hover:bg-rose-800 text-rose-200 border border-rose-700 transition">
-                  Reject
-                </button>
-              ` : ''}
-
-              <select onchange="updateTenantPlan('${shop.id}', this.value)"
-                aria-label="Subscription Plan"
-                class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-extrabold text-amber-300 focus:outline-none focus:border-orange-500">
-                ${planSelectOptions}
-              </select>
-
-              <button onclick="renewTenantSubscription('${shop.id}', '${safeName}', 30)"
-                class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
-                💳 Renew +30 Days
-              </button>
-
-              <button onclick="openShopDetailsModal('${shop.id}')"
-                class="text-xs font-extrabold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
-                👁️ Details
-              </button>
-
-              ${!isPending ? `
-                <button onclick="toggleTenantActive('${shop.id}', ${!isActive})"
-                  class="text-xs font-extrabold px-3 py-2 rounded-xl transition ${isActive ? 'bg-amber-950/80 text-amber-300 border border-amber-800/70 hover:bg-amber-900' : 'bg-blue-600 text-white hover:bg-blue-500'}">
-                  ${isActive ? 'Pause' : 'Activate'}
-                </button>
-              ` : ''}
-
-              <button onclick="deleteGasShop('${shop.id}', '${safeName}', ${isActive})"
-                class="text-xs font-extrabold px-3 py-2 rounded-xl transition ${!isActive ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm' : 'bg-slate-800 hover:bg-rose-900/80 text-rose-300 border border-slate-700'}">
-                🗑️
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
+      tbody.innerHTML = orders.map(o => `
+        <tr>
+          <td class="py-2 px-3 font-bold text-white">${o.cylinder_brand || o.summary || 'LPG'} <span class="text-slate-400 font-normal">${o.cylinder_size || ''}</span></td>
+          <td class="py-2 px-3 font-mono text-amber-300">${o.seal_serial_number || '—'}</td>
+          <td class="py-2 px-3">${o.net_weight_kg ? o.net_weight_kg + ' kg' : '—'}</td>
+          <td class="py-2 px-3 font-bold">KSh ${Number(o.total_amount || 0).toLocaleString()}</td>
+          <td class="py-2 px-3">${(o.payment_status || '').toLowerCase() === 'paid' ? 'Prepaid M-Pesa' : 'M-Pesa on Delivery'}</td>
+        </tr>
+      `).join('');
     }
 
-    async function openShopDetailsModal(tenantId) {
+    // =========================================================================
+    // 5. RENEW, ONBOARD & DELETE SHOP
+    // =========================================================================
+    async function renewTenantSubscription(tenantId, shopName, days = 30) {
       const shop = allTenants.find(t => String(t.id) === String(tenantId));
-      if (!shop) return;
+      const currentPlan = TIER_PRICING[normalizeTier(shop?.subscription_tier || shop?.subscription_plan)]?.label || 'Starter';
+      const { data: newExpiry, error } = await supabaseClient.rpc('renew_tenant_subscription', {
+        p_tenant_id: tenantId,
+        p_days: days,
+        p_plan: currentPlan
+      });
+      if (error) { alert('❌ Failed to renew subscription: ' + error.message); return; }
 
-      const status = String(shop.status || 'approved').toLowerCase();
-      const isPending = status === 'pending';
-      const isRejected = status === 'rejected';
-      const isActive = !isPending && !isRejected && Boolean(shop.is_active ?? true);
-      const subBadge = getSubscriptionBadgeInfo(shop.subscription_expires_at);
-
-      document.getElementById('detailShopTitle').textContent = shop.name || 'Gas Shop';
-      document.getElementById('detailShopSlug').textContent = `Storefront Link: index.html?shop=${shop.slug || ''}`;
-
-      const statusBadge = document.getElementById('detailShopStatus');
-      statusBadge.textContent = isPending ? 'Pending Approval' : isRejected ? 'Rejected' : isActive ? 'Active' : 'Inactive / Suspended';
-      statusBadge.className = `text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
-        isPending ? 'bg-amber-500/20 text-amber-300' : isRejected ? 'bg-rose-500/20 text-rose-400' : isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
-      }`;
-
-      const expiryBadge = document.getElementById('detailExpiryBadge');
-      expiryBadge.textContent = subBadge.text;
-      expiryBadge.className = `text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${subBadge.badgeClass}`;
-
-      document.getElementById('detailWhatsapp').textContent = getShopWhatsApp(shop);
-      document.getElementById('detailMpesa').textContent = getShopMpesa(shop);
-      document.getElementById('detailEstates').textContent = getShopEstates(shop);
-      document.getElementById('detailPlan').textContent = normalizePlanValue(shop.subscription_plan || shop.plan);
-      document.getElementById('detailExpiresAt').textContent = subBadge.formattedDate;
-
-      document.getElementById('detailStorefrontLink').href = `index.html?shop=${encodeURIComponent(shop.slug || '')}`;
-      const detailRenewBtn = document.getElementById('detailRenewBtn');
-      if (detailRenewBtn) {
-        detailRenewBtn.onclick = () => renewTenantSubscription(shop.id, shop.name || 'Shop', 30);
-      }
-
-      const staffListEl = document.getElementById('detailStaffList');
-      const staffCountEl = document.getElementById('detailStaffCount');
-      staffListEl.innerHTML = `<div class="text-xs text-slate-500 py-2">Fetching linked manager &amp; staff...</div>`;
-
-      const modal = document.getElementById('shopDetailsModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      const { data: staff, error } = await supabaseClient
-        .from('profiles')
-        .select('*')
-        .eq('tenant_id', tenantId)
-        .order('created_at', { ascending: true });
-
-      if (error || !staff || staff.length === 0) {
-        staffCountEl.textContent = '0 staff';
-        staffListEl.innerHTML = `<div class="text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded-xl p-3">No manager or rider profile linked to this shop yet.</div>`;
-        return;
-      }
-
-      staffCountEl.textContent = `${staff.length} ${staff.length === 1 ? 'person' : 'people'}`;
-      staffListEl.innerHTML = staff.map(person => {
-        const roleLabel = String(person.role || 'staff').toUpperCase();
-        const isMgr = ['manager', 'admin', 'shop_admin'].includes(String(person.role).toLowerCase());
-        return `
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="space-y-0.5">
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-extrabold text-white">${person.full_name || 'Unnamed Staff'}</span>
-                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${isMgr ? 'bg-amber-500/20 text-amber-400' : 'bg-blue-500/20 text-blue-300'}">
-                  ${roleLabel}
-                </span>
-              </div>
-              <div class="text-xs text-slate-400">
-                📞 Phone: <span class="text-slate-200 font-semibold">${person.phone || 'Not set'}</span>
-                • ✉️ Email: <span class="text-slate-200 font-semibold">${person.email || 'Not set'}</span>
-              </div>
-            </div>
-            <div class="text-xs font-bold text-slate-400 shrink-0">
-              🔑 PIN: <span class="text-amber-400">Encrypted (Default: 1234)</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function closeShopDetailsModal() {
-      const modal = document.getElementById('shopDetailsModal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      const formatted = newExpiry
+        ? new Date(newExpiry).toLocaleDateString('en-KE', { year: 'numeric', month: 'short', day: 'numeric' })
+        : `+${days} days`;
+      showSuperToast(`💳 ${shopName} renewed (+${days}d) • Active until ${formatted}`);
+      await loadAllTenants();
+      if (activeDrawerShop && String(activeDrawerShop.id) === String(tenantId)) openShopDrawer(tenantId);
     }
 
     async function onboardNewGasShop(e) {
@@ -1076,7 +1303,7 @@ if (isApproved && shop) {
         const shopWhatsapp = document.getElementById('shopWhatsapp').value.trim();
         const shopMpesa = document.getElementById('shopMpesa').value.trim();
         const shopEstates = document.getElementById('shopEstates').value.trim();
-        const shopPlan = document.getElementById('shopPlan').value;
+        const shopTier = document.getElementById('shopPlan').value;
 
         const managerName = document.getElementById('managerName').value.trim();
         const managerPhone = document.getElementById('managerPhone').value.trim();
@@ -1089,7 +1316,7 @@ if (isApproved && shop) {
           .maybeSingle();
 
         if (existingSlug) {
-          alert(`⚠️ The URL slug "${shopSlug}" is already used by "${existingSlug.name}". Please pick a unique slug (e.g. ${shopSlug}2).`);
+          alert(`⚠️ The URL slug "${shopSlug}" is already used by "${existingSlug.name}". Please pick a unique slug.`);
           return;
         }
 
@@ -1103,8 +1330,12 @@ if (isApproved && shop) {
             whatsapp_number: shopWhatsapp,
             mpesa_till: shopMpesa || null,
             delivery_estates: shopEstates || null,
-            subscription_plan: shopPlan,
+            estate_zone: shopEstates || null,
+            subscription_tier: shopTier,
+            subscription_plan: TIER_PRICING[shopTier]?.label || 'Starter',
+            subscription_status: 'active',
             subscription_expires_at: initialExpiry,
+            verification_status: 'verified',
             status: 'approved',
             is_active: true
           }])
@@ -1128,7 +1359,7 @@ if (isApproved && shop) {
         if (profileErr) throw profileErr;
 
         e.target.reset();
-        showSuperToast(`✅ ${shopName} activated (30-day cycle) & Manager ${managerName} created!`);
+        showSuperToast(`✅ ${shopName} activated & Manager ${managerName} created!`);
         await loadAllTenants();
       } catch (err) {
         alert('❌ Error onboarding shop: ' + err.message);
@@ -1138,34 +1369,11 @@ if (isApproved && shop) {
       }
     }
 
-    async function toggleTenantActive(tenantId, nextState) {
-      const { data, error } = await supabaseClient
-        .from('tenants')
-        .update({ is_active: nextState })
-        .eq('id', tenantId)
-        .select();
-
-      if (error || !data || data.length === 0) {
-        alert('❌ Failed to update shop status (check Supabase UPDATE policy on tenants): ' + (error?.message || 'No rows updated'));
-        return;
-      }
-
-      showSuperToast(nextState ? '✅ Gas shop activated' : '⏸️ Gas shop paused / marked inactive');
-      await loadAllTenants();
-    }
-
     async function deleteGasShop(tenantId, shopName, isActive) {
-      if (isActive) {
-        const proceedActive = confirm(
-          `⚠️ "${shopName}" is currently ACTIVE.\n\nAre you sure you want to permanently delete this shop along with all its inventory, orders, and staff profiles?`
-        );
-        if (!proceedActive) return;
-      } else {
-        const confirmInactive = confirm(
-          `🗑️ Permanently delete inactive shop "${shopName}"?\n\nThis will remove the branch, its inventory, orders, and linked manager/rider profiles, and free up its URL slug.`
-        );
-        if (!confirmInactive) return;
-      }
+      const msg = isActive
+        ? `⚠️ "${shopName}" is currently ACTIVE.\n\nPermanently delete this shop along with all its inventory, orders, and staff profiles?`
+        : `🗑️ Permanently delete inactive shop "${shopName}"?\n\nThis will remove the branch, its inventory, orders, and linked staff profiles.`;
+      if (!confirm(msg)) return;
 
       try {
         await supabaseClient.from('orders').delete().eq('tenant_id', tenantId);
@@ -1179,12 +1387,8 @@ if (isApproved && shop) {
           .select();
 
         if (error) throw error;
-
         if (!deletedRows || deletedRows.length === 0) {
-          alert(
-            '⚠️ Supabase blocked deletion of this shop (Row-Level Security policy missing).\n\n' +
-            'Run: CREATE POLICY "Allow delete tenants" ON tenants FOR DELETE USING (true); in Supabase SQL Editor, then click Delete again.'
-          );
+          alert('⚠️ Supabase blocked deletion (RLS policy missing on tenants).');
           return;
         }
 
@@ -1192,7 +1396,6 @@ if (isApproved && shop) {
         allStaffProfiles = allStaffProfiles.filter(p => String(p.tenant_id) !== String(tenantId));
         updateSuperKpis();
         renderShopsList();
-
         showSuperToast(`🗑️ Permanently deleted "${shopName}".`);
       } catch (err) {
         alert('❌ Failed to delete shop: ' + err.message);

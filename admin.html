@@ -122,11 +122,63 @@
           class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition">
           Sign In with Phone &amp; PIN
         </button>
+        <div class="flex justify-end">
+          <button type="button" onclick="openForgotPinModal()"
+            class="text-xs font-bold text-orange-600 hover:text-orange-700 hover:underline">
+            Forgot PIN / Password?
+          </button>
+        </div>
       </form>
 
       <div class="text-center pt-1">
         <a href="index.html" class="text-xs font-bold text-orange-600 hover:underline">← Back to Customer Storefront</a>
       </div>
+    </div>
+  </div>
+
+  <!-- FORGOT PIN / PASSWORD MODAL -->
+  <div id="forgotPinModal" class="fixed inset-0 bg-slate-950/90 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🔐</span>
+          <h2 class="text-base font-extrabold text-slate-900">Reset Your Login PIN</h2>
+        </div>
+        <button onclick="closeForgotPinModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-500">
+        Enter your registered phone number. We'll send a reset request to the SwiftFlame admin on WhatsApp, or you can sign in directly with your linked Google account.
+      </p>
+
+      <form onsubmit="requestPinResetViaWhatsApp(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Registered Phone Number *</label>
+          <input type="tel" id="forgotPinPhone" required placeholder="e.g. 0712345678"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Station / Branch Name (optional)</label>
+          <input type="text" id="forgotPinBranch" placeholder="e.g. Mihango Branch"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-orange-500" />
+        </div>
+        <button type="submit"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2">
+          💬 Request Reset on WhatsApp
+        </button>
+      </form>
+
+      <div class="relative flex items-center justify-center">
+        <div class="border-t border-slate-200 w-full"></div>
+        <span class="bg-white px-3 text-[10px] font-bold uppercase text-slate-400">or</span>
+        <div class="border-t border-slate-200 w-full"></div>
+      </div>
+
+      <button type="button" onclick="closeForgotPinModal(); signInAdminWithGoogle();"
+        class="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold text-xs flex items-center justify-center gap-2 transition">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4">
+        Sign in with Google instead
+      </button>
     </div>
   </div>
 
@@ -1151,6 +1203,39 @@
       }
       localStorage.removeItem('swiftflame_current_user');
       window.location.reload();
+    }
+
+    // =========================================================================
+    // 3B. FORGOT PIN / PASSWORD HANDLER
+    // =========================================================================
+    const SUPERADMIN_WHATSAPP = '254724618941'; // Replace with your admin WhatsApp number
+
+    function openForgotPinModal() {
+      const prefillPhone = document.getElementById('adminLoginPhone')?.value.trim() || '';
+      document.getElementById('forgotPinPhone').value = prefillPhone;
+      document.getElementById('forgotPinBranch').value = '';
+      const modal = document.getElementById('forgotPinModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeForgotPinModal() {
+      const modal = document.getElementById('forgotPinModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function requestPinResetViaWhatsApp(e) {
+      e.preventDefault();
+      const phone = document.getElementById('forgotPinPhone').value.trim();
+      const branch = document.getElementById('forgotPinBranch').value.trim();
+      if (!phone) return;
+
+      const message = `Hi SwiftFlame Admin, I forgot my Station Manager PIN.%0A%0APhone: ${encodeURIComponent(phone)}${branch ? `%0AStation: ${encodeURIComponent(branch)}` : ''}%0A%0APlease help reset my PIN.`;
+      const waUrl = `https://wa.me/${SUPERADMIN_WHATSAPP}?text=${message}`;
+      window.open(waUrl, '_blank');
+      closeForgotPinModal();
+      showToast('💬 WhatsApp reset request opened!');
     }
 
     // =========================================================================
