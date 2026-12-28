@@ -222,6 +222,7 @@ async function initStorefront() {
                 mpesaType: t.mpesa_type || 'Buy Goods Till',
                 mpesaAccount: t.mpesa_till || t.mpesa_account || '8459201',
                 accountName: t.account_name || t.name.toUpperCase(),
+                subscriptionTier: String(t.subscription_tier || t.subscription_plan || 'starter').toLowerCase(),
                 stationPrices: [],
                 inventory: [],
                 zones: Array.isArray(t.zones)
@@ -512,6 +513,13 @@ function subscribeToOrderLiveUpdates(orderId) {
         .subscribe();
 }
 
+function getOrderCommissionForStation(station) {
+    const tier = String(station?.subscriptionTier || 'starter').toLowerCase();
+    if (tier.includes('pro') || tier.includes('enterprise') || tier.includes('3500')) return 0;
+    if (tier.includes('standard') || tier.includes('1500')) return 20;
+    return 70; // Starter (Pilot) default fee per order
+}
+
 async function placeOrderAndTrack() {
     if (cart.length === 0) return alert('Please add at least one cylinder to your cart first.');
 
@@ -571,7 +579,9 @@ async function placeOrderAndTrack() {
             }
         }
 
-        // 2. Create order with referral tracking attached
+        const commissionAmount = getOrderCommissionForStation(station);
+
+        // 2. Create order with referral tracking & auto commission attached
         const created = await SwiftFlameDB.createOrder({
             id: orderId,
             tenant_id: station.id,
@@ -588,7 +598,9 @@ async function placeOrderAndTrack() {
             empty_returned: hasRefillSwap,
             referral_code: verifiedRefCode,
             referral_bonus_amount: referralBonusAmount,
-            referral_paid: false
+            referral_paid: false,
+            commission_amount: commissionAmount,
+            commission_settled: false
         });
 
         // Clear saved referral code after successful order
