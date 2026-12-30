@@ -607,6 +607,28 @@
 
   <script src="db.js"></script>
   <script>
+    async function enforceSuperadminSession() {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) {
+        window.location.href = 'index.html';
+        return null;
+    }
+
+    const { data: profile } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('auth_user_id', session.user.id)
+        .single();
+
+    if (!profile || !['superadmin', 'super_admin'].includes(String(profile.role).toLowerCase())) {
+        alert('⛔ Access denied.');
+        window.location.href = 'index.html';
+        return null;
+    }
+
+    return profile;
+}
+
     const TIER_PRICING = {
       starter:  { label: 'Starter (Pilot)', monthly: 0,    commissionRange: 'KSh 60–80' },
       standard: { label: 'Standard Shop',   monthly: 1500, commissionRange: 'KSh 0–30'  },

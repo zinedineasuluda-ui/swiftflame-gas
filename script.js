@@ -817,8 +817,16 @@ function resetTracker() {
 }
 
 // ============================================================================
-// 5. SIGN IN / SIGN UP MODAL (#auth-modal) — SERVER-SIDE HASHED LOGIN
+// 5. SIGN IN / SIGN UP MODAL (#auth-modal) — SUPABASE AUTH JWT SESSIONS
 // ============================================================================
+function phoneToAuthEmail(rawPhone) {
+    let digits = String(rawPhone || '').replace(/\D/g, '');
+    if (digits.startsWith('0') && digits.length === 10) {
+        digits = '254' + digits.slice(1);
+    }
+    return digits + '@swiftflame.local';
+}
+
 function openAuthModal() {
     const modal = document.getElementById('auth-modal');
     if (modal) {
@@ -880,30 +888,42 @@ async function handleSignIn(e) {
     if (!identifier || !password) return alert('Enter your phone number and password.');
 
     try {
-        const { data: user, error } = await supabaseClient.rpc('verify_staff_login', {
-            p_phone: identifier,
-            p_pin: password,
-            p_roles: ['customer', 'rider', 'manager', 'admin', 'superadmin', 'super_admin']
+        const authEmail = phoneToAuthEmail(identifier);
+
+        // 1. Verify credentials with Supabase Auth (issues signed JWT session)
+        const { data: authData, error: authErr } = await supabaseClient.auth.signInWithPassword({
+            email: authEmail,
+            password: password
         });
 
-        if (error || !user) {
-            return alert('⛔ Invalid phone number, password, or account pending approval.');
+        if (authErr || !authData.user) {
+            return alert('⛔ Invalid phone number or password.');
         }
 
-        if (user.tenant_id) {
-            const { data: tenant } = await supabaseClient
-                .from('tenants')
-                .select('name, is_active')
-                .eq('id', user.tenant_id)
-                .maybeSingle();
+        // 2. Fetch the verified profile linked to that JWT
+        const { data: user, error: profErr } = await supabaseClient
+            .from('profiles')
+            .select('*, tenants(name, is_active)')
+            .eq('auth_user_id', authData.user.id)
+            .single();
 
-            if (tenant && tenant.is_active === false) {
-                return alert('⏸️ Subscription Suspended: ' + tenant.name + ' is currently inactive.');
-            }
+        if (profErr || !user) {
+            await supabaseClient.auth.signOut();
+            return alert('⛔ Account profile not found.');
         }
 
-        localStorage.setItem('swiftflame_current_user', JSON.stringify(user));
+        if (user.role !== 'customer' && user.is_approved === false) {
+            await supabaseClient.auth.signOut();
+            return alert('⏳ Your account is still pending approval.');
+        }
+
+        if (user.tenants && user.tenants.is_active === false) {
+            await supabaseClient.auth.signOut();
+            return alert('⏸️ Subscription Suspended: ' + user.tenants.name + ' is currently inactive.');
+        }
+
         currentUser = user;
+        localStorage.setItem('swiftflame_current_user', JSON.stringify(user));
 
         const role = String(user.role || '').toLowerCase();
         if (role === 'superadmin' || role === 'super_admin') {
@@ -915,7 +935,7 @@ async function handleSignIn(e) {
         } else {
             closeAuthModal();
             updateAuthUI();
-            alert('Welcome back, ' + (user.full_name || user.name || 'Customer') + '!');
+            alert('Welcome back, ' + (user.full_name || 'Customer') + '!');
         }
     } catch (err) {
         alert('Sign-in failed: ' + err.message);
@@ -924,32 +944,54 @@ async function handleSignIn(e) {
 
 async function handleSignUp(e) {
     e.preventDefault();
-    const role = document.getElementById('reg-role') ? document.getElementById('reg-role').value : 'customer';
-    const fullName = document.getElementById('reg-name') ? document.getElementById('reg-name').value.trim() : '';
-    const phone = document.getElementById('reg-phone') ? document.getElementById('reg-phone').value.trim() : '';
-    const password = document.getElementById('reg-password') ? document.getElementById('reg-password').value.trim() : '';
-    const plateNumber = document.getElementById('reg-plate') ? document.getElementById('reg-plate').value.trim() : null;
-    const branchSlug = (document.getElementById('reg-branch') && document.getElementById('reg-branch').value) || activeBranchSlug;
+    const role = document.getElementById('reg-role')?.value || 'customer';
+    const fullName = document.getElementById('reg-name')?.value.trim() || '';
+    const phone = document.getElementById('reg-phone')?.value.trim() || '';
+    const password = document.getElementById('reg-password')?.value.trim() || '';
+    const plateNumber = document.getElementById('reg-plate')?.value.trim() || null;
+    const branchSlug = document.getElementById('reg-branch')?.value || activeBranchSlug;
 
     if (!fullName || !phone || !password) return alert('Please fill in all fields.');
+    if (password.length < 6) return alert('Password must be at least 6 characters.');
 
     try {
-        const tenantId = (role !== 'customer' && stations[branchSlug]) ? stations[branchSlug].id : null;
-        const newUser = await SwiftFlameDB.registerUser({
-            tenantId: tenantId,
-            fullName: fullName,
-            phone: phone,
-            password: password,
-            role: role,
-            plateNumber: plateNumber
+        const authEmail = phoneToAuthEmail(phone);
+
+        // 1. Create Supabase Auth account (bcrypt hashed server-side)
+        const { data: authData, error: authErr } = await supabaseClient.auth.signUp({
+            email: authEmail,
+            password: password
         });
 
+        if (authErr || !authData.user) {
+            return alert('Sign-up failed: ' + (authErr?.message || 'Could not create account'));
+        }
+
+        // 2. Insert linked profile row (no plaintext password_hash needed)
+        const tenantId = (role !== 'customer' && stations[branchSlug]) ? stations[branchSlug].id : null;
+        const { data: newUser, error: profErr } = await supabaseClient
+            .from('profiles')
+            .insert([{
+                auth_user_id: authData.user.id,
+                tenant_id: tenantId,
+                full_name: fullName,
+                phone: phone,
+                role: role,
+                plate_number: plateNumber,
+                is_approved: role === 'customer'
+            }])
+            .select()
+            .single();
+
+        if (profErr) throw profErr;
+
         if (role !== 'customer') {
+            await supabaseClient.auth.signOut();
             closeAuthModal();
             alert('✅ Registration submitted! Ask your Station Manager / Super Admin to approve your account.');
         } else {
-            localStorage.setItem('swiftflame_current_user', JSON.stringify(newUser));
             currentUser = newUser;
+            localStorage.setItem('swiftflame_current_user', JSON.stringify(newUser));
             closeAuthModal();
             updateAuthUI();
             alert('✅ Account created! Welcome, ' + fullName + '.');
@@ -1026,7 +1068,8 @@ async function enablePushAlerts(user = {}) {
   }
 }
 
-function logoutUser() {
+async function logoutUser() {
+    await supabaseClient.auth.signOut();
     localStorage.removeItem('swiftflame_current_user');
     currentUser = null;
     window.location.reload();
