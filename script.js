@@ -897,7 +897,10 @@ async function handleSignIn(e) {
         });
 
         if (authErr || !authData.user) {
-            return alert('⛔ Invalid phone number or password.');
+            return alert(
+                'Auth Error: ' + (authErr?.message || 'No user returned') +
+                '\nEmail tried: ' + authEmail
+            );
         }
 
         // 2. Fetch the verified profile linked to that JWT
