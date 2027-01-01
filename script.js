@@ -177,6 +177,97 @@ async function syncBranchPricesFromCloud(slug) {
 }
 
 // ============================================================================
+// GPS DISTANCE FILTERING HELPERS (HAVERSINE)
+// ============================================================================
+function getDistanceKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function populateStationDropdowns(stationList) {
+    const selectIds = ['station-select', 'reg-branch', 'auth-rider-branch'];
+    const optionsHtml = stationList.map(function (s) {
+        const distLabel = (typeof s.distanceKm === 'number')
+            ? ' (' + s.distanceKm.toFixed(1) + ' km away)'
+            : '';
+        return '<option value="' + s.slug + '">' + s.name + distLabel + '</option>';
+    }).join('');
+
+    selectIds.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = optionsHtml;
+    });
+}
+
+async function filterStationsByUserLocation(allStationsList, requestedSlug) {
+    // If a direct ?shop=slug link was opened, always honor it first
+    if (requestedSlug && stations[requestedSlug]) {
+        populateStationDropdowns(allStationsList);
+        await changeStation(requestedSlug);
+        return;
+    }
+
+    if (!navigator.geolocation) {
+        populateStationDropdowns(allStationsList);
+        await changeStation(allStationsList[0].slug);
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        async function (pos) {
+            const userLat = pos.coords.latitude;
+            const userLng = pos.coords.longitude;
+            customerGpsUrl = 'https://www.google.com/maps?q=' + userLat.toFixed(6) + ',' + userLng.toFixed(6);
+
+            // Calculate distance to each shop that has coordinates
+            const nearbyStations = allStationsList
+                .map(function (s) {
+                    if (s.latitude == null || s.longitude == null) return null;
+                    const dist = getDistanceKm(userLat, userLng, s.latitude, s.longitude);
+                    return Object.assign({}, s, { distanceKm: dist });
+                })
+                .filter(function (s) {
+                    return s && s.distanceKm <= (s.deliveryRadiusKm || 10);
+                })
+                .sort(function (a, b) {
+                    return a.distanceKm - b.distanceKm;
+                });
+
+            if (nearbyStations.length > 0) {
+                populateStationDropdowns(nearbyStations);
+                await changeStation(nearbyStations[0].slug);
+            } else {
+                // No shop within radius: fallback to all shops sorted by distance (if coords exist)
+                const fallbackSorted = allStationsList.map(function (s) {
+                    if (s.latitude == null || s.longitude == null) return s;
+                    return Object.assign({}, s, {
+                        distanceKm: getDistanceKm(userLat, userLng, s.latitude, s.longitude)
+                    });
+                }).sort(function (a, b) {
+                    return (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999);
+                });
+
+                populateStationDropdowns(fallbackSorted);
+                await changeStation(fallbackSorted[0].slug);
+                alert('📍 No gas depots found within 10 km of your location. Showing the closest available stations instead.');
+            }
+        },
+        async function () {
+            // Permission denied / timeout: show all stations as fallback
+            populateStationDropdowns(allStationsList);
+            await changeStation(allStationsList[0].slug);
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+    );
+}
+
+// ============================================================================
 // 1. INITIALIZE CLOUD TENANTS & STATION SWITCHER (changeStation)
 // ============================================================================
 async function initStorefront() {
@@ -223,6 +314,9 @@ async function initStorefront() {
                 mpesaAccount: t.mpesa_till || t.mpesa_account || '8459201',
                 accountName: t.account_name || t.name.toUpperCase(),
                 subscriptionTier: String(t.subscription_tier || t.subscription_plan || 'starter').toLowerCase(),
+                latitude: t.latitude !== null && t.latitude !== undefined ? Number(t.latitude) : null,
+                longitude: t.longitude !== null && t.longitude !== undefined ? Number(t.longitude) : null,
+                deliveryRadiusKm: Number(t.delivery_radius_km) || 10,
                 stationPrices: [],
                 inventory: [],
                 zones: Array.isArray(t.zones)
@@ -231,19 +325,9 @@ async function initStorefront() {
             };
         });
 
-        const selectIds = ['station-select', 'reg-branch', 'auth-rider-branch'];
-        if (activeTenants.length > 0) {
-            const optionsHtml = activeTenants.map(function (t) {
-                return '<option value="' + t.slug + '">' + t.name + '</option>';
-            }).join('');
-
-            selectIds.forEach(function (id) {
-                const el = document.getElementById(id);
-                if (el) el.innerHTML = optionsHtml;
-            });
-
-            const initialSlug = (requestedSlug && stations[requestedSlug]) ? requestedSlug : activeTenants[0].slug;
-            await changeStation(initialSlug);
+        const allStationsList = Object.values(stations);
+        if (allStationsList.length > 0) {
+            await filterStationsByUserLocation(allStationsList, requestedSlug);
         }
     } catch (err) {
         console.error('Error loading cloud branches:', err);
