@@ -811,12 +811,12 @@
         if (session && session.user && session.user.email) {
           const email = session.user.email.toLowerCase();
           const { data: profile, error } = await supabaseClient
-            .from('profiles')
-            .select('*')
-            .ilike('email', email)
-            .in('role', ['superadmin', 'super_admin'])
-            .eq('is_approved', true)
-            .maybeSingle();
+    .from('profiles')
+    .select('*')
+    .eq('auth_user_id', session.user.id)
+    .in('role', ['superadmin', 'super_admin'])
+    .eq('is_approved', true)
+    .maybeSingle();
 
           if (error || !profile) {
             await supabaseClient.auth.signOut();
