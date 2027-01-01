@@ -43,11 +43,11 @@
 
       <div class="relative flex items-center justify-center">
         <div class="border-t border-slate-800 w-full"></div>
-        <span class="bg-slate-900 px-3 text-[11px] font-bold uppercase text-slate-500">or phone &amp; pin</span>
+        <span class="bg-slate-900 px-3 text-[11px] font-bold uppercase text-slate-500">or phone &amp; password</span>
         <div class="border-t border-slate-800 w-full"></div>
       </div>
 
-      <!-- Phone & PIN Login -->
+      <!-- Phone & Password Login (Supabase Auth JWT) -->
       <form onsubmit="signInRiderWithPhone(event)" class="space-y-3">
         <div>
           <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Rider Phone Number</label>
@@ -55,8 +55,8 @@
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
         </div>
         <div>
-          <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Security PIN</label>
-          <input type="password" id="riderLoginPin" required placeholder="Default: 1234"
+          <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1">Password / PIN</label>
+          <input type="password" id="riderLoginPin" required placeholder="Enter your password"
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-orange-500" />
         </div>
         <button type="submit" id="riderLoginBtn"
@@ -203,27 +203,6 @@
 
   <script src="db.js"></script>
   <script>
-    async function enforceSuperadminSession() {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (!session) {
-        window.location.href = 'index.html';
-        return null;
-    }
-
-    const { data: profile } = await supabaseClient
-        .from('profiles')
-        .select('*')
-        .eq('auth_user_id', session.user.id)
-        .single();
-
-    if (!profile || !['superadmin', 'super_admin'].includes(String(profile.role).toLowerCase())) {
-        alert('⛔ Access denied.');
-        window.location.href = 'index.html';
-        return null;
-    }
-
-    return profile;
-}
     // =========================================================================
     // 1. PWA SERVICE WORKER & INSTALLABILITY
     // =========================================================================
@@ -257,13 +236,21 @@
     }
 
     // =========================================================================
-    // 2. RIDER STATE & AUTHENTICATION
+    // 2. RIDER STATE & SUPABASE AUTH (JWT SESSIONS)
     // =========================================================================
     let currentRider = null;
     let activeOrders = [];
     let completedTodayOrders = [];
     let currentTab = 'active';
     let riderRealtimeChannel = null;
+
+    function phoneToAuthEmail(rawPhone) {
+      let digits = String(rawPhone || '').replace(/\D/g, '');
+      if (digits.startsWith('0') && digits.length === 10) {
+        digits = '254' + digits.slice(1);
+      }
+      return digits + '@swiftflame.local';
+    }
 
     function setBellActiveUI() {
       const bellBtn = document.getElementById('push-bell-btn');
@@ -305,22 +292,36 @@
     async function signInRiderWithPhone(e) {
       e.preventDefault();
       const phone = document.getElementById('riderLoginPhone').value.trim();
-      const pin = document.getElementById('riderLoginPin').value.trim();
-      if (!phone || !pin) return;
+      const password = document.getElementById('riderLoginPin').value.trim();
+      if (!phone || !password) return;
 
       const btn = document.getElementById('riderLoginBtn');
       btn.disabled = true;
       btn.textContent = 'Verifying...';
 
       try {
-        const { data: profile, error } = await supabaseClient.rpc('verify_staff_login', {
-          p_phone: phone,
-          p_pin: pin,
-          p_roles: ['rider']
+        const authEmail = phoneToAuthEmail(phone);
+        const { data: authData, error: authErr } = await supabaseClient.auth.signInWithPassword({
+          email: authEmail,
+          password: password
         });
 
-        if (error || !profile) {
-          alert('⛔ Invalid rider phone number, PIN, or pending manager approval.');
+        if (authErr || !authData.user) {
+          alert('❌ Login failed: ' + (authErr?.message || 'Invalid phone number or password.'));
+          return;
+        }
+
+        const { data: profile, error: profErr } = await supabaseClient
+          .from('profiles')
+          .select('id, tenant_id, role, full_name, name, phone, email, bike_plate, plate_number, is_approved')
+          .eq('auth_user_id', authData.user.id)
+          .eq('role', 'rider')
+          .eq('is_approved', true)
+          .maybeSingle();
+
+        if (profErr || !profile) {
+          await supabaseClient.auth.signOut();
+          alert('⛔ Access Denied: Not registered as an approved SwiftFlame Rider.');
           return;
         }
 
@@ -332,6 +333,7 @@
             .maybeSingle();
 
           if (tenant && tenant.is_active === false) {
+            await supabaseClient.auth.signOut();
             alert(`⏸️ ${tenant.name} is temporarily paused.`);
             return;
           }
@@ -349,48 +351,42 @@
     }
 
     async function checkRiderSession() {
-      if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth) {
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session && session.user && session.user.email) {
-          const { data: profile, error } = await supabaseClient
-            .from('profiles')
-            .select('id, tenant_id, role, full_name, name, phone, email, bike_plate, is_approved')
-            .ilike('email', session.user.email)
-            .eq('role', 'rider')
-            .eq('is_approved', true)
-            .maybeSingle();
-
-          if (error || !profile) {
-            await supabaseClient.auth.signOut();
-            localStorage.removeItem('swiftflame_current_user');
-            alert(`Access Restricted: ${session.user.email} is not registered as an approved SwiftFlame Rider.`);
-            return false;
-          }
-
-          localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
-          currentRider = profile;
-          return true;
-        }
+      if (typeof supabaseClient === 'undefined' || !supabaseClient?.auth) {
+        return false;
       }
 
-      try {
-        const raw = localStorage.getItem('swiftflame_current_user');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && String(parsed.role).toLowerCase() === 'rider' && (parsed.is_approved ?? true)) {
-            currentRider = parsed;
-            return true;
-          }
-        }
-      } catch (_) {}
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session || !session.user) {
+        localStorage.removeItem('swiftflame_current_user');
+        return false;
+      }
 
-      return false;
+      const { data: profile, error } = await supabaseClient
+        .from('profiles')
+        .select('id, tenant_id, role, full_name, name, phone, email, bike_plate, plate_number, is_approved')
+        .eq('auth_user_id', session.user.id)
+        .eq('role', 'rider')
+        .eq('is_approved', true)
+        .maybeSingle();
+
+      if (error || !profile) {
+        await supabaseClient.auth.signOut();
+        localStorage.removeItem('swiftflame_current_user');
+        alert(`Access Restricted: This account is not registered as an approved SwiftFlame Rider.`);
+        return false;
+      }
+
+      localStorage.setItem('swiftflame_current_user', JSON.stringify(profile));
+      currentRider = profile;
+      return true;
     }
 
     async function unlockRiderPortal() {
       document.getElementById('riderLoginScreen')?.classList.add('hidden');
       const rName = currentRider.full_name || currentRider.name || 'Rider';
-      const plate = currentRider.bike_plate ? ` • 🏍️ ${currentRider.bike_plate}` : '';
+      const plate = (currentRider.bike_plate || currentRider.plate_number)
+        ? ` • 🏍️ ${currentRider.bike_plate || currentRider.plate_number}`
+        : '';
       document.getElementById('riderHeaderName').textContent = rName;
       document.getElementById('riderHeaderMeta').textContent = `On Shift${plate}`;
 
@@ -777,7 +773,7 @@ async function loadRiderMonthlyHistory() {
 
   listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">⏳ Loading last 30 days...</p>';
 
-  const rider = JSON.parse(localStorage.getItem('swiftflame_current_user') || 'null');
+  const rider = currentRider || JSON.parse(localStorage.getItem('swiftflame_current_user') || 'null');
   if (!rider) {
     listEl.innerHTML = '<p class="text-xs text-red-500 text-center py-4">Please sign in as a rider first.</p>';
     return;

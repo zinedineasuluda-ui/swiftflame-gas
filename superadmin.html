@@ -608,26 +608,26 @@
   <script src="db.js"></script>
   <script>
     async function enforceSuperadminSession() {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (!session) {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
         window.location.href = 'index.html';
         return null;
-    }
+      }
 
-    const { data: profile } = await supabaseClient
+      const { data: profile } = await supabaseClient
         .from('profiles')
         .select('*')
         .eq('auth_user_id', session.user.id)
         .single();
 
-    if (!profile || !['superadmin', 'super_admin'].includes(String(profile.role).toLowerCase())) {
+      if (!profile || !['superadmin', 'super_admin'].includes(String(profile.role).toLowerCase())) {
         alert('⛔ Access denied.');
         window.location.href = 'index.html';
         return null;
-    }
+      }
 
-    return profile;
-}
+      return profile;
+    }
 
     const TIER_PRICING = {
       starter:  { label: 'Starter (Pilot)', monthly: 0,    commissionRange: 'KSh 60–80' },
@@ -811,12 +811,12 @@
         if (session && session.user && session.user.email) {
           const email = session.user.email.toLowerCase();
           const { data: profile, error } = await supabaseClient
-    .from('profiles')
-    .select('*')
-    .eq('auth_user_id', session.user.id)
-    .in('role', ['superadmin', 'super_admin'])
-    .eq('is_approved', true)
-    .maybeSingle();
+            .from('profiles')
+            .select('*')
+            .eq('auth_user_id', session.user.id)
+            .in('role', ['superadmin', 'super_admin'])
+            .eq('is_approved', true)
+            .maybeSingle();
 
           if (error || !profile) {
             await supabaseClient.auth.signOut();
@@ -1000,7 +1000,7 @@
                 ${shop.name}
                 ${shop.is_featured ? '<span title="Featured Top Shop" class="text-amber-400">⭐</span>' : ''}
               </div>
-              <div class="text-[11px] text-slate-400">📍 ${shop.estate_zone || shop.delivery_estates || 'Unassigned'} • ${shop.delivery_radius_km || 3} km</div>
+              <div class="text-[11px] text-slate-400">📍 ${shop.estate_zone || shop.delivery_estates || 'Unassigned'} • ${shop.delivery_radius_km || 10} km</div>
             </td>
             <td class="py-3 px-4 space-y-1">
               <span class="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${statusBadges[vStatus]}">
@@ -1093,8 +1093,11 @@
       document.getElementById('drawerSubStatus').value = shop.subscription_status || 'active';
       document.getElementById('drawerTrialEnds').value = shop.trial_ends_at || '';
       document.getElementById('drawerEstateZone').value = shop.estate_zone || shop.delivery_estates || '';
-      document.getElementById('drawerGpsCoords').value = shop.gps_coords || '';
-      document.getElementById('drawerRadiusKm').value = shop.delivery_radius_km || 3;
+      document.getElementById('drawerGpsCoords').value =
+        (shop.latitude != null && shop.longitude != null)
+          ? `${shop.latitude}, ${shop.longitude}`
+          : (shop.gps_coords || '');
+      document.getElementById('drawerRadiusKm').value = shop.delivery_radius_km || 10;
 
       document.getElementById('detailMpesa').textContent = shop.mpesa_till || shop.till_number || shop.paybill || 'Not set';
       document.getElementById('detailWhatsapp').textContent = shop.whatsapp_number || shop.phone || 'Not set';
@@ -1195,6 +1198,17 @@
 
     async function saveDrawerShopDetails() {
       if (!activeDrawerShop) return;
+      const rawGps = document.getElementById('drawerGpsCoords').value.trim();
+      let latitude = null;
+      let longitude = null;
+      if (rawGps) {
+        const parts = rawGps.split(',').map(p => parseFloat(p.trim()));
+        if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+          latitude = parts[0];
+          longitude = parts[1];
+        }
+      }
+
       const updates = {
         epra_license_url: document.getElementById('docEpraUrl').value.trim() || null,
         epra_license_expiry: document.getElementById('docEpraExpiry').value || null,
@@ -1208,13 +1222,15 @@
         trial_ends_at: document.getElementById('drawerTrialEnds').value || null,
         estate_zone: document.getElementById('drawerEstateZone').value.trim() || null,
         delivery_estates: document.getElementById('drawerEstateZone').value.trim() || null,
-        gps_coords: document.getElementById('drawerGpsCoords').value.trim() || null,
-        delivery_radius_km: Number(document.getElementById('drawerRadiusKm').value) || 3
+        gps_coords: rawGps || null,
+        latitude: latitude,
+        longitude: longitude,
+        delivery_radius_km: Number(document.getElementById('drawerRadiusKm').value) || 10
       };
 
       const { error } = await supabaseClient.from('tenants').update(updates).eq('id', activeDrawerShop.id);
       if (error) { alert('❌ Save failed: ' + error.message); return; }
-      showSuperToast('✅ Compliance, subscription & zone details saved!');
+      showSuperToast('✅ Compliance, subscription & GPS zone details saved!');
       await loadAllTenants();
       openShopDrawer(activeDrawerShop.id);
     }
@@ -1353,6 +1369,7 @@
             mpesa_till: shopMpesa || null,
             delivery_estates: shopEstates || null,
             estate_zone: shopEstates || null,
+            delivery_radius_km: 10,
             subscription_tier: shopTier,
             subscription_plan: TIER_PRICING[shopTier]?.label || 'Starter',
             subscription_status: 'active',
